@@ -65,3 +65,8 @@ Construire l'installateur (dans `artifacts\Releases`) : `./build/package.ps1`. P
 
 Documentation : [docs/README.md](docs/README.md) · Créer un widget : [docs/guide-widgets.md](docs/guide-widgets.md) ·
 Maintenance : [docs/MAINTENANCE.md](docs/MAINTENANCE.md) · Composants tiers : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+
+## Licence
+
+Haayaa est distribué sous [licence MIT](LICENSE). Les composants tiers livrés avec l'application gardent leurs propres
+licences : voir [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

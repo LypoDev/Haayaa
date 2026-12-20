@@ -99,7 +99,7 @@ n'a pas acquis de réputation, et certains antivirus s'en méfient davantage. Pi
 (prix et conditions changent) :
 
 - [SignPath Foundation](https://signpath.org) : signature gratuite pour les projets open source, sous conditions
-  (licence libre reconnue par l'OSI, construction par une CI publique, examen du projet).
+  (licence reconnue par l'OSI, comme la licence MIT de Haayaa ; construction par une CI publique ; examen du projet).
 - Azure Trusted Signing (Microsoft) : abonnement mensuel, vérification d'identité ; pris en charge par `vpk pack`
   (`--azureTrustedSignFile`).
 - Certificat de signature de code classique, utilisable avec `vpk pack --signParams`.

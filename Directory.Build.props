@@ -1,14 +1,14 @@
 <Project>
   <!-- Réglages communs à tous les projets de la solution. -->
   <PropertyGroup>
-    <LangVersion>12.0</LangVersion>
+    <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
     <Product>Haayaa</Product>
     <Company>Haayaa</Company>
     <Authors>Haayaa</Authors>
-    <Version>1.0.0</Version>
+    <Version>0.1.0</Version>
     <NeutralLanguage>fr-FR</NeutralLanguage>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

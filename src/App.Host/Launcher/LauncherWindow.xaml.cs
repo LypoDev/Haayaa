@@ -37,6 +37,9 @@ public partial class LauncherWindow : Window
     private bool _acrylic;
     private bool _allowClose;
     private bool _dragging;
+
+    // Élément glissé : gardé ici, le presse-papiers OLE ne transporte qu'un marqueur (aucune sérialisation d'objet).
+    private DragPayload? _dragPayload;
     private bool _showing;
     private bool _rebuilding;
     private bool _rebuildPending;
@@ -97,7 +100,7 @@ public partial class LauncherWindow : Window
         };
         NewGroupButton.Drop += (_, e) =>
         {
-            if (e.Data.GetData(DragFormat) is DragPayload payload)
+            if (e.Data.GetDataPresent(DragFormat) && _dragPayload is { } payload)
             {
                 CreateGroup(payload.AppId, payload.GroupId ?? string.Empty);
             }
@@ -1031,7 +1034,8 @@ public partial class LauncherWindow : Window
         tile.Opacity = 0.35;
         try
         {
-            DragDrop.DoDragDrop(tile, new DataObject(DragFormat, new DragPayload(app.Id, sectionId.Length == 0 ? null : sectionId)), DragDropEffects.Move);
+            _dragPayload = new DragPayload(app.Id, sectionId.Length == 0 ? null : sectionId);
+            DragDrop.DoDragDrop(tile, new DataObject(DragFormat, DragFormat), DragDropEffects.Move);
         }
         catch (Exception ex)
         {
@@ -1040,6 +1044,7 @@ public partial class LauncherWindow : Window
         finally
         {
             _dragging = false;
+            _dragPayload = null;
             tile.Opacity = 1;
             Rebuild(keepScroll: true);
         }
@@ -1064,7 +1069,7 @@ public partial class LauncherWindow : Window
         e.Handled = true;
         var panel = (WrapPanel)sender;
         HideDropFeedback(panel);
-        if (e.Data.GetData(DragFormat) is not DragPayload payload || panel.Tag is not string section)
+        if (!e.Data.GetDataPresent(DragFormat) || _dragPayload is not { } payload || panel.Tag is not string section)
         {
             return;
         }

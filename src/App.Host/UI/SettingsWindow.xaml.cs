@@ -11,6 +11,8 @@ using Haayaa.Core.Settings;
 using Haayaa.Core.Theme;
 using Haayaa.Core.Widgets;
 using Haayaa.Host.Services;
+// WPF (.NET 9+) définit aussi Window.ThemeMode, qui masque le type du réglage dans une fenêtre : alias explicite.
+using AppThemeMode = Haayaa.Core.Settings.ThemeMode;
 
 namespace Haayaa.Host.UI;
 
@@ -154,9 +156,9 @@ public partial class SettingsWindow : Window
             MemorySaverToggle.IsChecked = s.General.WidgetMemorySaver;
             DataRow.Description = _app.Paths.RoamingDir;
 
-            ThemeSystem.IsChecked = s.Appearance.Theme == ThemeMode.System;
-            ThemeDark.IsChecked = s.Appearance.Theme == ThemeMode.Dark;
-            ThemeLight.IsChecked = s.Appearance.Theme == ThemeMode.Light;
+            ThemeSystem.IsChecked = s.Appearance.Theme == AppThemeMode.System;
+            ThemeDark.IsChecked = s.Appearance.Theme == AppThemeMode.Dark;
+            ThemeLight.IsChecked = s.Appearance.Theme == AppThemeMode.Light;
             foreach (RadioButton swatch in AccentPanel.Children)
             {
                 swatch.IsChecked = string.Equals(swatch.Tag as string ?? string.Empty, s.Appearance.AccentColor ?? string.Empty, StringComparison.OrdinalIgnoreCase);
@@ -345,7 +347,7 @@ public partial class SettingsWindow : Window
 
     private void OnThemeChanged(object sender, RoutedEventArgs e)
     {
-        var mode = ThemeDark.IsChecked == true ? ThemeMode.Dark : ThemeLight.IsChecked == true ? ThemeMode.Light : ThemeMode.System;
+        var mode = ThemeDark.IsChecked == true ? AppThemeMode.Dark : ThemeLight.IsChecked == true ? AppThemeMode.Light : AppThemeMode.System;
         _settings.Update(s => s.Appearance.Theme = mode);
     }
 

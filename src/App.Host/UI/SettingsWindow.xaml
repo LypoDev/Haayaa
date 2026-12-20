@@ -383,6 +383,21 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                    <TextBlock Text="Mises à jour" Style="{StaticResource GroupTitle}" />
+                    <ui:SettingRow Glyph="&#xE895;" Title="Nouvelle version" x:Name="UpdateRow">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="UpdateInstallButton" Content="Redémarrer et installer" Style="{StaticResource PrimaryButton}"
+                                    Click="OnInstallUpdate" Visibility="Collapsed" Margin="0,0,8,0" />
+                            <Button x:Name="UpdateCheckButton" Content="Rechercher" Click="OnCheckUpdates" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE823;" Title="Rechercher automatiquement"
+                                   Description="Vérifie les nouvelles versions sur GitHub deux minutes après le démarrage puis toutes les 12 heures, et les télécharge en arrière-plan.">
+                        <CheckBox x:Name="AutoUpdateToggle" Style="{StaticResource ToggleSwitch}" Click="OnAutoUpdateChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE943;" Title="Code source et nouveautés" x:Name="RepositoryRow">
+                        <Button Content="Ouvrir" Click="OnOpenRepository" />
+                    </ui:SettingRow>
                     <TextBlock Text="Système" Style="{StaticResource GroupTitle}" />
                     <Border Style="{StaticResource Card}">
                         <TextBlock x:Name="AboutDetails" Style="{StaticResource BodyText}" FontFamily="Cascadia Mono, Consolas" FontSize="12"

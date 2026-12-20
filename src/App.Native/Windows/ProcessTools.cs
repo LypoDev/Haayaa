@@ -65,6 +65,25 @@ public static class ProcessTools
         }
     }
 
+    /// <summary>Attend au plus <paramref name="timeout"/> la fin du processus. Vrai s'il est terminé (ou introuvable).</summary>
+    public static bool WaitForExit(uint pid, TimeSpan timeout)
+    {
+        var h = Kernel32.OpenProcess(SYNCHRONIZE, false, pid);
+        if (h == IntPtr.Zero)
+        {
+            return true;
+        }
+
+        try
+        {
+            return WaitForSingleObject(h, (uint)timeout.TotalMilliseconds) == 0; // WAIT_OBJECT_0
+        }
+        finally
+        {
+            Kernel32.CloseHandle(h);
+        }
+    }
+
     /// <summary>Rend au système la mémoire physique du processus courant (processus qui ne fait plus qu'attendre).</summary>
     public static void TrimWorkingSet() => SetProcessWorkingSetSize(GetCurrentProcess(), -1, -1);
 

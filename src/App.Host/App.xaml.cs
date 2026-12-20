@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Haayaa.Core;
 using Haayaa.Core.Diagnostics;
 using Haayaa.Host.Dock;
+using Haayaa.Host.Services;
 using Haayaa.Native.Interop;
 using Haayaa.Native.Shell;
 using Haayaa.Native.Windows;
@@ -68,6 +69,9 @@ public partial class App : Application
                 Shutdown(0);
                 return;
             }
+
+            // Version téléchargée lors d'une session précédente : installée maintenant (Haayaa redémarre aussitôt).
+            UpdateService.ApplyPendingAtStartup(e.Args);
         }
 
         _host = new AppHost(options, paths);

@@ -80,6 +80,9 @@ public sealed class AppHost : IDisposable
 
     public NotificationService Notifications { get; private set; } = null!;
 
+    /// <summary>Mises à jour de la version installée.</summary>
+    public UpdateService Updates { get; private set; } = null!;
+
     public WallpaperService Wallpaper { get; private set; } = null!;
 
     public ThemeService Theme { get; private set; } = null!;
@@ -149,6 +152,7 @@ public sealed class AppHost : IDisposable
         Media = Track(new MediaSessionMonitor());
         Tray = Track(new TrayIcon(MessageWindow, Path.Combine(Paths.InstallDir, "Assets", "app.ico")));
         Notifications = Track(new NotificationService(Tray));
+        Updates = Track(new UpdateService(Settings, Tray));
 
         // ---- Bureau, thème
         Desktop = Track(new DesktopHostManager(MessageWindow, ToDesktopLayer(Settings.Current.General.Layer)));
@@ -231,6 +235,11 @@ public sealed class AppHost : IDisposable
         RegisterEditHotKey(notifyOnFailure: true);
         Settings.Changed += OnSettingsChanged;
         MessageWindow.ActivationRequested += () => ShowSettings();
+        MessageWindow.QuitRequested += () =>
+        {
+            Log.Info("Fermeture demandée par le programme de désinstallation");
+            Application.Current.Shutdown(0);
+        };
         MessageWindow.SessionEnding += () =>
         {
             Widgets.FlushLayout();
@@ -265,6 +274,7 @@ public sealed class AppHost : IDisposable
             ShowSettings();
         }
 
+        Updates.Start();
         ScheduleDiagnostics();
         return null;
     }

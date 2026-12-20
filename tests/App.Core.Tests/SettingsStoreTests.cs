@@ -154,6 +154,7 @@ public class SettingsMigrationTests : IDisposable
             Assert.True(store.Current.Dock.WinKeyOpensLauncher);
             Assert.True(store.Current.Dock.HideOnMaximized);
             Assert.True(store.Current.General.WidgetMemorySaver);
+            Assert.True(store.Current.General.CheckForUpdates);
             store.Update(x => x.Dock.WinKeyOpensLauncher = false);
             store.SaveNow();
         }

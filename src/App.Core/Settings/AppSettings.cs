@@ -108,6 +108,9 @@ public sealed class GeneralSettings
 
     /// <summary>Économie de mémoire : les widgets réduisent leurs caches WebView2 (ils restent affichés et actifs).</summary>
     public bool WidgetMemorySaver { get; set; } = true;
+
+    /// <summary>Version installée : rechercher et télécharger les nouvelles versions (publications GitHub du projet).</summary>
+    public bool CheckForUpdates { get; set; } = true;
 }
 
 public sealed class AppearanceSettings

@@ -29,6 +29,27 @@ public static class StartupRegistration
         }
     }
 
+    /// <summary>Désinstallation : retire le lancement avec Windows s'il désigne cet exécutable (et lui seul).</summary>
+    public static bool RemoveIfTargets(string? exe)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (exe is null || key?.GetValue(AppInfo.Name) is not string value || !value.Contains(exe, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            key.DeleteValue(AppInfo.Name, throwOnMissingValue: false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[démarrage] retrait de la clé Run impossible", ex);
+            return false;
+        }
+    }
+
     public static bool SetEnabled(bool enabled)
     {
         try

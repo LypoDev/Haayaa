@@ -7,7 +7,9 @@ exécutée dans son propre contrôle WebView2, isolé et soumis à des permissio
 
 - [Fonctionnalités](#fonctionnalités)
 - [Prérequis](#prérequis)
+- [Installation et mises à jour](#installation-et-mises-à-jour)
 - [Compiler, lancer, tester](#compiler-lancer-tester)
+- [Publier une version](#publier-une-version)
 - [Utilisation](#utilisation)
 - [Dock et barre des tâches](#dock-et-barre-des-tâches)
 - [Fichiers et données](#fichiers-et-données)
@@ -17,6 +19,7 @@ exécutée dans son propre contrôle WebView2, isolé et soumis à des permissio
 - [Dépannage](#dépannage)
 - [Limites connues](#limites-connues)
 - [Créer un widget](guide-widgets.md)
+- [Maintenance](MAINTENANCE.md)
 
 ## Fonctionnalités
 
@@ -60,7 +63,37 @@ acceptez ou refusez chacune. Les choix restent modifiables dans Réglages › Wi
 - Pour compiler : [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Rien à installer pour exécuter
   Haayaa : l'exécutable est autonome (le runtime .NET est livré avec lui).
 
-Aucune dépendance payante : .NET, WPF, Microsoft.Web.WebView2 (NuGet) et les API Win32/WinRT de Windows.
+Aucune dépendance payante : .NET, WPF, Microsoft.Web.WebView2 et Velopack (NuGet), et les API Win32/WinRT de Windows.
+Leurs licences : [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+## Installation et mises à jour
+
+L'installation, les mises à jour et la désinstallation reposent sur [Velopack](https://velopack.io).
+
+- **Installateur** `HaayaaApp-win-Setup.exe` : installation pour l'utilisateur courant, sans droits administrateur,
+  dans `%LOCALAPPDATA%\HaayaaApp` (`current\` : l'application ; `Update.exe` : le programme de mise à jour ;
+  `packages\` : versions téléchargées), raccourcis sur le Bureau et dans le menu Démarrer, runtime WebView2 installé
+  s'il manque. L'identifiant du paquet est `HaayaaApp` et non `Haayaa` : le dossier d'installation ne doit jamais être
+  celui des données (`%LOCALAPPDATA%\Haayaa`), que la désinstallation supprimerait.
+- **Version portable** `HaayaaApp-win-Portable.zip` : même contenu, dans le dossier de votre choix ; elle se met à
+  jour sur place.
+- **Mises à jour** : deux minutes après le démarrage puis toutes les 12 heures (réglage « Rechercher
+  automatiquement », activé par défaut), Haayaa consulte les publications GitHub du dépôt, télécharge la nouvelle
+  version en arrière-plan (paquet différentiel quand c'est possible) et l'installe au démarrage suivant, une fois sûr
+  d'être la seule instance : une seconde instance n'installe jamais rien. « Redémarrer et installer » (Réglages ›
+  À propos) ferme Haayaa normalement (barre des tâches rétablie), installe la version, puis relance Haayaa. Les
+  préversions sont ignorées. Le dépôt doit être public : la recherche se fait sans compte GitHub, dans la limite de
+  60 requêtes par heure et par adresse IP.
+- **Désinstallation** (Paramètres › Applications) : avant de supprimer les fichiers, le désinstallateur lance une
+  dernière fois Haayaa.exe, qui ferme normalement l'instance en cours de cette installation (jamais une autre copie,
+  compilée depuis les sources par exemple), rétablit la barre des tâches si elle était restée masquée (sauf si une
+  autre instance de Haayaa la remplace) et retire le lancement avec Windows s'il désigne cette installation. Les
+  données (`%APPDATA%\Haayaa`, `%LOCALAPPDATA%\Haayaa`) sont conservées.
+- Une **version compilée depuis les sources** n'utilise pas Velopack (ni recherche de mises à jour, ni journal de
+  Velopack) : elle se reconnaît à l'absence d'`Update.exe` dans le dossier parent de l'exécutable.
+
+Le journal de Haayaa indique les recherches (lignes `[mises à jour]`) et la désinstallation (lignes `[installation]`) ;
+la bibliothèque Velopack écrit le sien dans `%LOCALAPPDATA%\velopack\velopack_HaayaaApp.log`.
 
 ## Compiler, lancer, tester
 
@@ -95,6 +128,36 @@ src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --widget-tests
 Les deux modes de test utilisent un dossier de données temporaire (`%TEMP%\Haayaa-diagnostic`), jamais vos données,
 et renvoient le code de sortie 0 en cas de succès. Le rapport détaillé est écrit dans le dossier `logs` de ce dossier.
 
+## Publier une version
+
+Mettez à jour `<Version>` dans `Directory.Build.props` (version des compilations locales), fusionnez dans `main`,
+puis envoyez l'étiquette de la version :
+
+```powershell
+git tag v0.2.0
+```
+
+```powershell
+git push origin v0.2.0
+```
+
+Le flux [Publication](../.github/workflows/release.yml) vérifie les tests, récupère la version précédente (pour le
+paquet différentiel), construit l'installateur avec `build/package.ps1`, puis crée la publication GitHub avec ses
+fichiers (`HaayaaApp-win-Setup.exe`, `HaayaaApp-win-Portable.zip`, paquets `.nupkg`, `releases.win.json`…). La
+version vient de l'étiquette ; une étiquette avec suffixe (`v0.2.0-beta.1`) crée une préversion. Le flux
+[CI](../.github/workflows/ci.yml) compile et teste chaque envoi sur `main` et chaque demande de fusion.
+
+Pour construire l'installateur sur votre machine (l'outil `vpk` est épinglé dans `dotnet-tools.json`) :
+
+```powershell
+./build/package.ps1
+```
+
+Le résultat est dans `artifacts\Releases` (`-Version x.y.z` pour une autre version, `-Clean` pour reconstruire une
+version déjà produite). N'exécutez pas `HaayaaApp-win-Setup.exe` sur une machine de développement si vous voulez
+garder votre version compilée : il installe Haayaa et le lance aussitôt. L'installateur n'est pas signé (voir
+[MAINTENANCE.md](MAINTENANCE.md)).
+
 ## Utilisation
 
 **Icône de notification** (clic gauche : réglages ; clic droit : menu) — Mode édition, Ajouter un widget…,
@@ -113,6 +176,8 @@ widgets (taille réglable). Échap ou le raccourci quitte le mode édition.
 - Widgets : widgets installés, permissions de chacun, installation (dossier ou archive .zip), désinstallation.
 - Mode édition : raccourci clavier, grille magnétique.
 - Dock : voir ci-dessous.
+- À propos : version, mises à jour (rechercher, redémarrer et installer, recherche automatique), lien vers le code
+  source, informations système.
 
 ## Dock et barre des tâches
 
@@ -204,6 +269,7 @@ src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --restore-taskbar
 | `%LOCALAPPDATA%\Haayaa\WebView2\` | Profils WebView2 isolés des widgets |
 | `%LOCALAPPDATA%\Haayaa\cache\` | Fichiers temporaires (préparation de l'installation des widgets) |
 | `%LOCALAPPDATA%\Haayaa\taskbar-state.json` | État d'origine de la barre des tâches, présent seulement pendant son remplacement par le dock |
+| `%LOCALAPPDATA%\HaayaaApp\` | Version installée : application (`current\`), programme de mise à jour, versions téléchargées |
 
 Les fichiers JSON sont écrits de façon atomique (fichier temporaire puis remplacement) ; un fichier illisible est
 conservé à part (`.corrupt-<date>`) et remplacé par les valeurs par défaut. L'option `--data-dir <dossier>` déplace toutes ces
@@ -295,7 +361,11 @@ quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il di
   vérifiés (pas d'écriture hors du dossier cible), permissions confirmées par l'utilisateur.
 - Les widgets intégrés reçoivent leurs permissions par défaut (ils font partie de l'application) ; vous pouvez les
   retirer dans Réglages › Widgets.
-- La météo n'envoie que les coordonnées de la ville choisie à Open-Meteo. Aucune autre donnée ne quitte l'ordinateur.
+- La météo n'envoie que les coordonnées de la ville choisie à Open-Meteo.
+- La recherche de mises à jour (version installée uniquement, désactivable) interroge l'API de GitHub
+  (`api.github.com`) puis télécharge les fichiers de la publication (`github.com`) : sans compte ni identifiant, GitHub
+  ne voit que l'adresse IP, comme pour toute page web.
+- Aucune autre donnée ne quitte l'ordinateur : pas de télémétrie.
 
 ## Consommation de ressources
 
@@ -330,6 +400,7 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 | `--simulate-reattach <s>` | Simule un redémarrage de l'Explorateur après `s` secondes |
 | `--exit-after <s>` | Quitte automatiquement après `s` secondes |
 | `--taskbar-guard-launch`, `--taskbar-guard` | Usage interne : processus gardien de la barre des tâches, lancé par Haayaa lui-même |
+| `--veloapp-…` | Usage interne : étapes de l'installateur et du désinstallateur (Velopack) |
 
 ## Dépannage
 
@@ -337,6 +408,11 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
   détectée, accrochage). `Haayaa.exe --dump-desktop` décrit l'arbre des fenêtres du bureau. Un fond d'écran en
   diaporama ou un logiciel de fonds animés peut recréer la `WorkerW` : Haayaa se réattache, mais signalez le cas.
 - **« WebView2 introuvable »** : installez le runtime WebView2 (lien ci-dessus).
+- **« Windows a protégé votre ordinateur »** au lancement de l'installateur : Haayaa n'est pas signé numériquement ;
+  cliquez sur Informations complémentaires, puis Exécuter quand même.
+- **« Impossible de vérifier les mises à jour »** : pas de connexion, dépôt privé ou limite de requêtes de GitHub
+  atteinte (60 par heure et par adresse IP). Nouvel essai 12 heures plus tard, ou avec le bouton Rechercher ; le
+  journal en donne la raison (lignes `[mises à jour]`).
 - **Le raccourci Ctrl+Alt+E ne marche pas** : il est peut-être utilisé par une autre application ; changez-le dans
   Réglages › Mode édition (une notification signale l'échec au démarrage).
 - **Barre des tâches restée en masquage automatique** (Haayaa et son gardien arrêtés brutalement pendant le
@@ -359,6 +435,8 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 ## Limites connues
 
 - Le dock s'affiche sur l'écran principal uniquement.
+- Haayaa n'est pas signé numériquement : SmartScreen avertit au lancement de l'installateur tant qu'il n'a pas
+  acquis de réputation (voir [MAINTENANCE.md](MAINTENANCE.md)).
 - Quand la fenêtre active appartient à une application lancée en administrateur, la touche Windows ouvre le menu
   Démarrer de Windows : Windows ne transmet pas ses touches à un programme non élevé. De même, un jeu qui désactive la
   touche Windows la désactive aussi pour le lanceur.

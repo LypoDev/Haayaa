@@ -31,6 +31,7 @@ public partial class App : Application
 
         var paths = AppPaths.CreateDefault(options.DataDir);
         paths.EnsureCreated();
+        TaskbarGuard.Configure(options.DataDir);
         Log.Initialize(paths.LogsDir);
         Log.Info($"===== {AppInfo.DisplayName} {AppInfo.Version} — {Environment.OSVersion} (build {Environment.OSVersion.Version.Build}), " +
                  $".NET {Environment.Version}, arguments : {string.Join(' ', e.Args)}");

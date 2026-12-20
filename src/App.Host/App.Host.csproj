@@ -10,6 +10,8 @@
     <AssemblyName>Haayaa</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- Point d'entrée : Program.Main (processus auxiliaires traités avant WPF). -->
+    <StartupObject>Haayaa.Host.Program</StartupObject>
     <AssemblyTitle>Haayaa — bureau vivant</AssemblyTitle>
     <!-- Autonome : le runtime .NET est livré avec l'application (rien à installer, même pour une version de développement). -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -21,6 +23,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- App.xaml n'est plus la définition d'application : Program.Main crée l'application lui-même. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
   </ItemGroup>
 
   <ItemGroup>

@@ -57,8 +57,8 @@ acceptez ou refusez chacune. Les choix restent modifiables dans Réglages › Wi
 - Windows 10 (version 2004 ou plus récente) ou Windows 11, x64.
 - [Runtime WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (version « Evergreen ») : déjà
   présent sur Windows 11 et sur la plupart des Windows 10. L'application affiche un message s'il manque.
-- Pour compiler : [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0).
-  Pour exécuter une version compilée : le runtime « .NET Desktop Runtime 8 » (x64).
+- Pour compiler : [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Rien à installer pour exécuter
+  Haayaa : l'exécutable est autonome (le runtime .NET est livré avec lui).
 
 Aucune dépendance payante : .NET, WPF, Microsoft.Web.WebView2 (NuGet) et les API Win32/WinRT de Windows.
 
@@ -70,7 +70,7 @@ dotnet run --project src/App.Host
 ```
 
 L'icône de Haayaa apparaît dans la zone de notification ; au premier lancement, six widgets sont disposés sur
-l'écran principal. L'exécutable compilé est `src/App.Host/bin/Debug/net8.0-windows10.0.19041.0/Haayaa.exe`.
+l'écran principal. L'exécutable compilé est `src/App.Host/bin/Debug/net10.0-windows10.0.19041.0/Haayaa.exe`.
 
 Tests :
 
@@ -79,11 +79,11 @@ dotnet test Haayaa.sln
 ```
 
 ```powershell
-src\App.Host\bin\Debug\net8.0-windows10.0.19041.0\Haayaa.exe --selftest
+src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --selftest
 ```
 
 ```powershell
-src\App.Host\bin\Debug\net8.0-windows10.0.19041.0\Haayaa.exe --widget-tests
+src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --widget-tests
 ```
 
 - `dotnet test` : tests unitaires de la couche cœur (manifestes, permissions, disposition, stockage, installation…).
@@ -176,11 +176,18 @@ l'écran, sur fond translucide, qui se ferme dès qu'on clique ailleurs (ou Éch
 **Remplacer la barre des tâches** (activé par défaut) masque la barre des tâches de Windows tant que le dock est actif. Haayaa
 enregistre d'abord l'état d'origine (`%LOCALAPPDATA%\Haayaa\taskbar-state.json`) puis active le masquage automatique de
 la barre et cache ses fenêtres. La barre est rétablie dans son état d'origine quand vous désactivez l'option ou le
-dock, quand vous quittez Haayaa, en cas d'erreur fatale, à la fermeture de session, et au démarrage suivant si
-Haayaa a été arrêté brutalement. En dernier recours :
+dock, quand vous quittez Haayaa, en cas d'erreur fatale et à la fermeture de session.
+
+Si Haayaa est arrêté brutalement (« Fin de tâche » dans le Gestionnaire des tâches, arrêt forcé), c'est le
+**gardien** qui rétablit la barre, aussitôt. Ce petit processus `Haayaa.exe` sans fenêtre (environ 4 Mo de mémoire)
+est lancé dès que la barre de Windows est masquée et attend la fin de Haayaa : après un arrêt normal il se termine
+sans rien faire, sinon il rend à la barre son état d'origine. Il est lancé par un intermédiaire qui se termine
+aussitôt, si bien qu'il n'appartient pas au groupe « Haayaa » du Gestionnaire des tâches : « Fin de tâche » sur
+Haayaa ne l'arrête pas. Si le gardien lui-même a été arrêté, la barre est rétablie au démarrage suivant de Haayaa.
+En dernier recours :
 
 ```powershell
-src\App.Host\bin\Debug\net8.0-windows10.0.19041.0\Haayaa.exe --restore-taskbar
+src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --restore-taskbar
 ```
 
 ## Fichiers et données
@@ -322,6 +329,7 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 | `--open-launcher <s>` | Ouvre le lanceur après `s` secondes (comme le bouton Démarrer), journalise son état puis le referme |
 | `--simulate-reattach <s>` | Simule un redémarrage de l'Explorateur après `s` secondes |
 | `--exit-after <s>` | Quitte automatiquement après `s` secondes |
+| `--taskbar-guard-launch`, `--taskbar-guard` | Usage interne : processus gardien de la barre des tâches, lancé par Haayaa lui-même |
 
 ## Dépannage
 
@@ -331,9 +339,10 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 - **« WebView2 introuvable »** : installez le runtime WebView2 (lien ci-dessus).
 - **Le raccourci Ctrl+Alt+E ne marche pas** : il est peut-être utilisé par une autre application ; changez-le dans
   Réglages › Mode édition (une notification signale l'échec au démarrage).
-- **Barre des tâches restée en masquage automatique** (Haayaa arrêté brutalement pendant le remplacement :
-  l'Explorateur réaffiche aussitôt sa barre, mais elle reste en masquage automatique) : relancez Haayaa, qui
-  rétablit l'état d'origine dès le démarrage, ou utilisez `Haayaa.exe --restore-taskbar`. Sans Haayaa :
+- **Barre des tâches restée en masquage automatique** (Haayaa et son gardien arrêtés brutalement pendant le
+  remplacement : l'Explorateur réaffiche aussitôt sa barre, mais elle reste en masquage automatique) : relancez
+  Haayaa, qui rétablit l'état d'origine dès le démarrage, ou utilisez `Haayaa.exe --restore-taskbar`. Le journal
+  indique les interventions du gardien (lignes `[gardien]`). Sans Haayaa :
   Paramètres › Personnalisation › Barre des tâches › Comportements de la barre des tâches › décocher
   « Masquer automatiquement la barre des tâches ».
 - **Un widget est bloqué** : menu › Recharger les widgets. Les erreurs JavaScript des widgets sont écrites dans le

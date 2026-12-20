@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tâches</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="todo.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="header">
+    <span class="title" id="title">Tâches</span>
+    <span class="chip" id="count"></span>
+  </div>
+  <form class="add" id="add-form" autocomplete="off">
+    <input class="field" id="add-input" placeholder="Nouvelle tâche…" maxlength="300" spellcheck="true">
+    <button class="icon-btn solid" type="submit" title="Ajouter"><i data-icon="plus"></i></button>
+  </form>
+  <ul class="list scroll" id="list"></ul>
+  <div class="footer">
+    <div class="seg" id="filters">
+      <button data-filter="all">Toutes</button>
+      <button data-filter="active">À faire</button>
+      <button data-filter="done">Faites</button>
+    </div>
+    <button class="btn ghost small" id="clear" title="Supprimer les tâches terminées">Effacer</button>
+  </div>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="todo.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "id": "exemple.compteur",
+  "name": "Compteur",
+  "version": "1.0.0",
+  "author": "Exemple du guide",
+  "description": "Un compteur enregistré entre deux sessions, et l'utilisation du processeur si vous l'autorisez.",
+  "category": "Exemples",
+  "defaultSize": { "width": 260, "height": 210 },
+  "minSize": { "width": 180, "height": 150 },
+  "maxSize": { "width": 600, "height": 420 },
+  "resizable": true,
+  "permissions": ["storage", "system.read"]
+}

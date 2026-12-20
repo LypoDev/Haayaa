@@ -1,0 +1,9 @@
+{
+  "id": "haayaa.diagnostics.selftest-refused",
+  "name": "Autotest (permissions refusées)",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Widget de diagnostic : system.read, network et storage demandées mais refusées par l'utilisateur.",
+  "defaultSize": { "width": 300, "height": 260 },
+  "permissions": ["system.read", "network", "storage"]
+}

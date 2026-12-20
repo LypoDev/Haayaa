@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.clock",
+  "name": "Horloge",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "L'heure en grand, analogique ou numérique, avec d'autres fuseaux horaires à côté.",
+  "category": "Horloge",
+  "defaultSize": { "width": 368, "height": 208 },
+  "minSize": { "width": 200, "height": 120 },
+  "maxSize": { "width": 960, "height": 720 },
+  "resizable": true,
+  "permissions": ["storage", "theme.read"]
+}

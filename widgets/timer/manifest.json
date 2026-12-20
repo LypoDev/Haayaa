@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.timer",
+  "name": "Minuteur",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Minuteur, chronomètre avec tours et Pomodoro, avec une notification à la fin.",
+  "category": "Minuteur",
+  "defaultSize": { "width": 336, "height": 300 },
+  "minSize": { "width": 240, "height": 230 },
+  "maxSize": { "width": 720, "height": 800 },
+  "resizable": true,
+  "permissions": ["storage", "notifications", "theme.read"]
+}

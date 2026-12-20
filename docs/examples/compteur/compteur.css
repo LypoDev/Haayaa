@@ -1,0 +1,13 @@
+/* Le contenu s'adapte à la taille du widget (requêtes de conteneur sur la carte). */
+.card { container-type: size; }
+.value {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(28px, 30cqh, 72px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.actions { display: flex; gap: 8px; justify-content: center; }
+.cpu { margin-top: 8px; min-height: 16px; text-align: center; font-size: 12px; color: var(--muted); }
+@container (max-height: 140px) { .cpu { display: none; } }

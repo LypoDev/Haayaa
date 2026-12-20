@@ -1,0 +1,45 @@
+.card { container-type: size; padding: 12px 14px 14px; }
+.tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.tile {
+  container: tile / size;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: calc(var(--radius) * .6);
+  background: var(--fill);
+}
+.tile-body { position: absolute; inset: 0; padding: 8px 11px; display: flex; flex-direction: column; gap: 1px; z-index: 1; }
+.tile.wide { grid-column: span 2; }
+.tile.hidden-gpu { display: none; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.value { font-size: clamp(17px, 30cqh, 30px); }
+.value .unit { font-size: .55em; color: var(--muted); margin-left: 2px; font-weight: 500; }
+.sub { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 55%; pointer-events: none; opacity: .95; }
+.cores { display: flex; gap: 1.5px; height: 12px; align-items: flex-end; margin-top: auto; }
+.cores i { flex: 1; min-width: 1px; border-radius: 1.5px; background: var(--accent); opacity: .85; transition: height .5s ease; }
+.net { display: flex; gap: 18px; }
+.net .v { font-size: clamp(15px, 24cqh, 24px); }
+.arrow { font-weight: 700; margin-right: 6px; }
+.arrow.down { color: var(--accent); }
+.arrow.up { color: #f08a5d; }
+
+/* Contenu des tuiles selon leur hauteur. */
+@container tile (max-height: 96px) { .cores { display: none; } }
+@container tile (max-height: 66px) { .sub { display: none; } .tile-body { padding: 6px 10px; } }
+@container tile (max-height: 48px) { .label { display: none; } }
+
+.volumes { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.volume { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; font-size: 11.5px; }
+.volume b { font-weight: 600; }
+.volume .bar { height: 5px; }
+.volume .bar > i.warn { background: var(--warning); }
+.volume .bar > i.crit { background: var(--danger); }
+.volume span { color: var(--muted); white-space: nowrap; }
+
+/* Selon la taille du widget. */
+@container (max-height: 330px) { .volumes { display: none; } }
+@container (min-width: 560px) and (max-height: 420px) {
+  .tiles { grid-template-columns: repeat(3, 1fr); }
+  .tile.wide { grid-column: span 1; }
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Horloge</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="clock.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="layout" id="layout">
+    <div class="main" id="main">
+      <div class="digital" id="digital">
+        <div class="time display"><span id="hm">--:--</span><span class="sec" id="sec"></span><span class="ampm" id="ampm"></span></div>
+        <div class="date" id="date"></div>
+      </div>
+      <svg class="analog hidden" id="analog" viewBox="0 0 200 200" aria-label="Horloge analogique">
+        <circle class="face" cx="100" cy="100" r="96"/>
+        <g id="ticks"></g>
+        <g id="numbers"></g>
+        <g class="hand hour" id="hand-h"><line x1="100" y1="112" x2="100" y2="54"/></g>
+        <g class="hand minute" id="hand-m"><line x1="100" y1="116" x2="100" y2="26"/></g>
+        <g class="hand second" id="hand-s"><line x1="100" y1="124" x2="100" y2="20"/><circle cx="100" cy="100" r="4.5"/></g>
+        <circle class="pin" cx="100" cy="100" r="2"/>
+      </svg>
+    </div>
+    <div class="zones scroll" id="zones"></div>
+  </div>
+  <button class="icon-btn settings-btn" id="open-settings" title="Réglages de l'horloge"><i data-icon="gear"></i></button>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-header">
+      <h2>Horloge</h2>
+      <button class="icon-btn" id="close-settings" title="Fermer"><i data-icon="close"></i></button>
+    </div>
+    <div class="scroll col settings-body">
+      <div class="row">
+        <span class="grow">Affichage</span>
+        <div class="seg" id="mode">
+          <button data-mode="digital">Numérique</button>
+          <button data-mode="analog">Analogique</button>
+        </div>
+      </div>
+      <label class="opt"><span>Secondes</span><input type="checkbox" class="toggle" id="opt-seconds"></label>
+      <label class="opt"><span>Format 12 heures</span><input type="checkbox" class="toggle" id="opt-12h"></label>
+      <label class="opt"><span>Date</span><input type="checkbox" class="toggle" id="opt-date"></label>
+      <div class="title zones-title">Autres fuseaux horaires</div>
+      <div class="col" id="zone-list"></div>
+      <div class="search">
+        <input class="field" id="zone-search" placeholder="Ajouter une ville ou un fuseau…" autocomplete="off" spellcheck="false">
+        <div class="results" id="zone-results"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="clock.js"></script>
+</body>
+</html>

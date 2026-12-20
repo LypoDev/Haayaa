@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lecteur média</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="media.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="art-glow" id="glow"></div>
+  <div class="player" id="player">
+    <div class="art" id="art"><i data-icon="music"></i></div>
+    <div class="info">
+      <div class="source muted" id="source"></div>
+      <div class="track ellipsis" id="title">Aucun média</div>
+      <div class="artist muted ellipsis" id="artist">Lancez une musique ou une vidéo</div>
+      <div class="progress" id="progress">
+        <span class="pos tabular" id="pos"></span>
+        <div class="bar"><i id="bar"></i></div>
+        <span class="dur tabular" id="dur"></span>
+      </div>
+      <div class="controls">
+        <button class="icon-btn" id="prev" title="Précédent"><i data-icon="prev"></i></button>
+        <button class="icon-btn big solid" id="play" title="Lecture"><i data-icon="play"></i></button>
+        <button class="icon-btn" id="next" title="Suivant"><i data-icon="next"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="media.js"></script>
+</body>
+</html>

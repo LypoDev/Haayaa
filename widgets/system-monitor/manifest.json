@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.system-monitor",
+  "name": "Moniteur système",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Processeur, mémoire, carte graphique, disques et réseau en temps réel, avec mini-graphiques.",
+  "category": "Système",
+  "defaultSize": { "width": 368, "height": 400 },
+  "minSize": { "width": 240, "height": 180 },
+  "maxSize": { "width": 960, "height": 960 },
+  "resizable": true,
+  "permissions": ["system.read", "theme.read"]
+}

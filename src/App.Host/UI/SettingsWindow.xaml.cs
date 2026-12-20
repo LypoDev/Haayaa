@@ -1,0 +1,591 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Haayaa.Core;
+using Haayaa.Core.Input;
+using Haayaa.Core.Permissions;
+using Haayaa.Core.Settings;
+using Haayaa.Core.Theme;
+using Haayaa.Core.Widgets;
+using Haayaa.Host.Services;
+
+namespace Haayaa.Host.UI;
+
+/// <summary>Widget installé, tel qu'affiché dans Réglages › Widgets.</summary>
+public sealed class InstalledWidgetItem
+{
+    public InstalledWidgetItem(CatalogItem item, PermissionService permissions)
+    {
+        Item = item;
+        var decisions = permissions.Describe(item.Package.Manifest);
+        if (decisions.Count == 0)
+        {
+            PermissionSummary = "Aucune autorisation demandée : fonctionne entièrement isolé.";
+        }
+        else
+        {
+            var granted = decisions.Where(d => d.Granted).Select(d => d.Info.Title).ToList();
+            var denied = decisions.Where(d => !d.Granted).Select(d => d.Info.Title).ToList();
+            var parts = new List<string>();
+            if (granted.Count > 0)
+            {
+                parts.Add("Autorisé : " + string.Join(", ", granted));
+            }
+
+            if (denied.Count > 0)
+            {
+                parts.Add("Refusé : " + string.Join(", ", denied));
+            }
+
+            PermissionSummary = string.Join(" · ", parts);
+        }
+
+        PermissionsButtonVisibility = decisions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UninstallVisibility = item.Package.IsBuiltIn ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public CatalogItem Item { get; }
+
+    public WidgetPackage Package => Item.Package;
+
+    public string Name => Item.Name;
+
+    public string Meta => Item.Meta + (Item.InstancesText.Length > 0 ? " · " + Item.InstancesText.ToLowerInvariant() : string.Empty);
+
+    public string Description => Item.Description;
+
+    public ImageSource? Icon => Item.Icon;
+
+    public string Glyph => Item.Glyph;
+
+    public Brush TileBrush => Item.TileBrush;
+
+    public string PermissionSummary { get; }
+
+    public Visibility PermissionsButtonVisibility { get; }
+
+    public Visibility UninstallVisibility { get; }
+}
+
+/// <summary>Fenêtre des réglages (enregistrés automatiquement dans settings.json).</summary>
+public partial class SettingsWindow : Window
+{
+    private static readonly string[] s_accents =
+        { "#7C8CFF", "#4F8CFF", "#2FB3A6", "#3DBA6B", "#E5A23A", "#F0714B", "#E5487C", "#B467E8" };
+
+    private readonly AppHost _app;
+    private readonly SettingsStore _settings;
+    private bool _loading;
+
+    public SettingsWindow(AppHost app, string? page = null)
+    {
+        _app = app;
+        _settings = app.Settings;
+        InitializeComponent();
+        WindowTheme.Apply(this);
+        Title = $"Réglages — {AppInfo.DisplayName}";
+        AppNameText.Text = AppInfo.DisplayName;
+
+        BuildAccentSwatches();
+        LoadValues();
+        LoadWidgets();
+        LoadAbout();
+
+        _settings.Changed += OnSettingsChanged;
+        _app.Catalog.Changed += OnCatalogChanged;
+        _app.Permissions.Changed += OnPermissionsChanged;
+        _app.Widgets.InstancesChanged += OnCatalogChanged;
+        _app.Theme.Changed += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            _settings.Changed -= OnSettingsChanged;
+            _app.Catalog.Changed -= OnCatalogChanged;
+            _app.Permissions.Changed -= OnPermissionsChanged;
+            _app.Widgets.InstancesChanged -= OnCatalogChanged;
+            _app.Theme.Changed -= OnThemeChanged;
+            _app.SuspendEditHotKey(false);
+        };
+
+        ShowPage(page ?? "General");
+    }
+
+    /// <summary>Affiche une page (« General », « Appearance », « Widgets », « Edit », « Dock », « About »).</summary>
+    public void ShowPage(string page)
+    {
+        foreach (ListBoxItem item in Nav.Items)
+        {
+            if ((string)item.Tag == page)
+            {
+                Nav.SelectedItem = item;
+                return;
+            }
+        }
+
+        Nav.SelectedIndex = 0;
+    }
+
+    private void OnNavChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var tag = (Nav.SelectedItem as ListBoxItem)?.Tag as string ?? "General";
+        GeneralPage.Visibility = tag == "General" ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
+        WidgetsPage.Visibility = tag == "Widgets" ? Visibility.Visible : Visibility.Collapsed;
+        EditPage.Visibility = tag == "Edit" ? Visibility.Visible : Visibility.Collapsed;
+        DockPage.Visibility = tag == "Dock" ? Visibility.Visible : Visibility.Collapsed;
+        AboutPage.Visibility = tag == "About" ? Visibility.Visible : Visibility.Collapsed;
+        ContentScroll.ScrollToTop();
+    }
+
+    // ------------------------------------------------------------------ Chargement
+
+    private void LoadValues()
+    {
+        _loading = true;
+        try
+        {
+            var s = _settings.Current;
+            StartupToggle.IsChecked = StartupRegistration.IsEnabled();
+            LayerBehind.IsChecked = s.General.Layer == WidgetLayer.BehindIcons;
+            LayerAbove.IsChecked = s.General.Layer == WidgetLayer.AboveIcons;
+            DevToggle.IsChecked = s.General.DeveloperMode;
+            MemorySaverToggle.IsChecked = s.General.WidgetMemorySaver;
+            DataRow.Description = _app.Paths.RoamingDir;
+
+            ThemeSystem.IsChecked = s.Appearance.Theme == ThemeMode.System;
+            ThemeDark.IsChecked = s.Appearance.Theme == ThemeMode.Dark;
+            ThemeLight.IsChecked = s.Appearance.Theme == ThemeMode.Light;
+            foreach (RadioButton swatch in AccentPanel.Children)
+            {
+                swatch.IsChecked = string.Equals(swatch.Tag as string ?? string.Empty, s.Appearance.AccentColor ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+
+            WallpaperColorsToggle.IsChecked = s.Appearance.UseWallpaperColors;
+            BlurToggle.IsChecked = s.Appearance.Blur;
+            ShadowToggle.IsChecked = s.Appearance.Shadow;
+            OpacitySlider.Value = s.Appearance.CardOpacity;
+            OpacityText.Text = $"{s.Appearance.CardOpacity:P0}";
+            RadiusSlider.Value = s.Appearance.CornerRadius;
+            RadiusText.Text = $"{s.Appearance.CornerRadius:0} px";
+            PalettePreview.ItemsSource = _app.Wallpaper.PrimaryPalette
+                .Take(6).Select(c => new SolidColorBrush(UiTheme.ToColor(c.Color))).ToList();
+
+            HotKeyBox.Text = CurrentHotKey().ToString();
+            SnapToggle.IsChecked = s.Edit.SnapToGrid;
+            GridSlider.Value = s.Edit.GridSize;
+            GridText.Text = $"{s.Edit.GridSize} px";
+            ShowGridToggle.IsChecked = s.Edit.ShowGrid;
+
+            DockToggle.IsChecked = s.Dock.Enabled;
+            DockBottom.IsChecked = s.Dock.Position == DockPosition.Bottom;
+            DockLeft.IsChecked = s.Dock.Position == DockPosition.Left;
+            DockRight.IsChecked = s.Dock.Position == DockPosition.Right;
+            DockAutoHide.IsChecked = s.Dock.AutoHide;
+            DockHideMaximized.IsChecked = s.Dock.HideOnMaximized;
+            DockHideMaximized.IsEnabled = !s.Dock.AutoHide;
+            DockReplace.IsChecked = s.Dock.ReplaceTaskbar;
+            DockIconSlider.Value = s.Dock.IconSize;
+            DockIconText.Text = $"{s.Dock.IconSize} px";
+            DockMagnify.IsChecked = s.Dock.Magnify;
+            DockClock.IsChecked = s.Dock.ShowClock;
+            DockRunning.IsChecked = s.Dock.ShowRunningApps;
+            DockLauncher.IsChecked = s.Dock.UseLauncher;
+            DockWinKey.IsChecked = s.Dock.WinKeyOpensLauncher;
+            DockWinKey.IsEnabled = s.Dock.UseLauncher;
+            DockSystemIcons.IsChecked = s.Dock.ShowSystemIcons;
+            DockTrayIcons.IsChecked = s.Dock.ShowTrayIcons;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private HotKeyGesture CurrentHotKey()
+    {
+        var e = _settings.Current.Edit;
+        return HotKeyGesture.TryParse(e.HotKey, out var g) ? g : HotKeyGesture.TryParse(EditSettings.DefaultHotKey, out var d) ? d : default;
+    }
+
+    private void BuildAccentSwatches()
+    {
+        var auto = new RadioButton
+        {
+            Style = (Style)FindResource("Swatch"),
+            GroupName = "Accent",
+            Tag = string.Empty,
+            ToolTip = "Automatique (Windows ou fond d'écran)",
+            Background = new LinearGradientBrush(Color.FromRgb(0x7C, 0x8C, 0xFF), Color.FromRgb(0x2F, 0xB3, 0xA6), 45),
+            Content = new TextBlock { Text = "A", Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = 11 },
+        };
+        auto.Click += OnAccentClicked;
+        AccentPanel.Children.Add(auto);
+        foreach (var hex in s_accents)
+        {
+            var swatch = new RadioButton
+            {
+                Style = (Style)FindResource("Swatch"),
+                GroupName = "Accent",
+                Tag = hex,
+                ToolTip = hex,
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)),
+            };
+            swatch.Click += OnAccentClicked;
+            AccentPanel.Children.Add(swatch);
+        }
+    }
+
+    private void LoadWidgets()
+    {
+        var items = _app.Catalog.Packages
+            .Where(p => !p.Id.StartsWith("haayaa.diagnostics.", StringComparison.Ordinal))
+            .Select(p => new InstalledWidgetItem(new CatalogItem(p, _app.Widgets.CountInstances(p.Id)), _app.Permissions))
+            .OrderBy(i => i.Package.IsBuiltIn ? 0 : 1).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        WidgetList.ItemsSource = items;
+
+        var offscreen = _app.Widgets.GetOffscreenPlacements();
+        OffscreenBanner.Visibility = offscreen.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (offscreen.Count > 0)
+        {
+            var screens = string.Join(", ", offscreen.Select(o => o.MonitorName).Distinct());
+            OffscreenText.Text = $"{offscreen.Count} widget{(offscreen.Count > 1 ? "s sont" : " est")} sur un écran actuellement déconnecté ({screens}). " +
+                                 "Ils réapparaîtront quand l'écran sera rebranché.";
+        }
+
+        var errors = _app.Catalog.LoadErrors;
+        LoadErrorsPanel.Visibility = errors.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        LoadErrorsList.ItemsSource = errors.ToList();
+    }
+
+    private void LoadAbout()
+    {
+        AboutName.Text = AppInfo.DisplayName;
+        AboutVersion.Text = $"Version {AppInfo.Version}";
+        var desktop = _app.Desktop?.Attachment.Windows;
+        var lines = new List<string>
+        {
+            $"Windows        {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})",
+            $".NET           {Environment.Version}",
+            $"WebView2       {Widgets.WebViewEnvironmentProvider.GetRuntimeVersion() ?? "non installé"}",
+            $"Bureau         {desktop?.Structure.ToString() ?? "non accroché"}",
+            $"Écrans         {string.Join(" · ", _app.Desktop?.Monitors.Select(m => $"{m.FriendlyName} {m.Bounds.Width}×{m.Bounds.Height} @{m.Scale:P0}") ?? Array.Empty<string>())}",
+            $"Réglages       {_app.Paths.SettingsFile}",
+            $"Disposition    {_app.Paths.LayoutFile}",
+            $"Widgets tiers  {_app.Paths.UserWidgetsDir}",
+            $"Journaux       {_app.Paths.LogsDir}",
+        };
+        AboutDetails.Text = string.Join("\n", lines);
+    }
+
+    // ------------------------------------------------------------------ Événements externes
+
+    private void OnSettingsChanged(AppSettings s) => Dispatcher.BeginInvoke(LoadValues);
+
+    private void OnCatalogChanged() => Dispatcher.BeginInvoke(LoadWidgets);
+
+    private void OnPermissionsChanged(string widgetId) => Dispatcher.BeginInvoke(LoadWidgets);
+
+    private void OnThemeChanged() => Dispatcher.BeginInvoke(() =>
+    {
+        PalettePreview.ItemsSource = _app.Wallpaper.PrimaryPalette
+            .Take(6).Select(c => new SolidColorBrush(UiTheme.ToColor(c.Color))).ToList();
+    });
+
+    // ------------------------------------------------------------------ Général
+
+    private void OnStartupChanged(object sender, RoutedEventArgs e)
+    {
+        var wanted = StartupToggle.IsChecked == true;
+        if (!StartupRegistration.SetEnabled(wanted))
+        {
+            StartupToggle.IsChecked = !wanted;
+        }
+
+        _settings.Update(s => s.General.StartWithWindows = StartupToggle.IsChecked == true);
+    }
+
+    private void OnLayerChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var layer = LayerAbove.IsChecked == true ? WidgetLayer.AboveIcons : WidgetLayer.BehindIcons;
+        _settings.Update(s => s.General.Layer = layer);
+    }
+
+    private void OnDevChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.General.DeveloperMode = DevToggle.IsChecked == true);
+
+    private void OnMemorySaverChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.General.WidgetMemorySaver = MemorySaverToggle.IsChecked == true);
+
+    private void OnOpenData(object sender, RoutedEventArgs e) => OpenFolder(_app.Paths.RoamingDir);
+
+    private void OnOpenLogs(object sender, RoutedEventArgs e) => OpenFolder(_app.Paths.LogsDir);
+
+    private static void OpenFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Rien à faire : l'Explorateur n'a pas pu s'ouvrir.
+        }
+    }
+
+    // ------------------------------------------------------------------ Apparence
+
+    private void OnThemeChanged(object sender, RoutedEventArgs e)
+    {
+        var mode = ThemeDark.IsChecked == true ? ThemeMode.Dark : ThemeLight.IsChecked == true ? ThemeMode.Light : ThemeMode.System;
+        _settings.Update(s => s.Appearance.Theme = mode);
+    }
+
+    private void OnAccentClicked(object sender, RoutedEventArgs e)
+    {
+        var hex = (sender as RadioButton)?.Tag as string;
+        _settings.Update(s => s.Appearance.AccentColor = string.IsNullOrEmpty(hex) ? null : hex);
+    }
+
+    private void OnWallpaperColorsChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.Appearance.UseWallpaperColors = WallpaperColorsToggle.IsChecked == true);
+
+    private void OnBlurChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.Appearance.Blur = BlurToggle.IsChecked == true);
+
+    private void OnShadowChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.Appearance.Shadow = ShadowToggle.IsChecked == true);
+
+    private void OnOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OpacityText is null)
+        {
+            return; // InitializeComponent en cours
+        }
+
+        OpacityText.Text = $"{e.NewValue:P0}";
+        if (!_loading && IsLoaded)
+        {
+            var v = Math.Round(e.NewValue, 2);
+            _settings.Update(s => s.Appearance.CardOpacity = v);
+        }
+    }
+
+    private void OnRadiusChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (RadiusText is null)
+        {
+            return;
+        }
+
+        RadiusText.Text = $"{e.NewValue:0} px";
+        if (!_loading && IsLoaded)
+        {
+            var v = Math.Round(e.NewValue);
+            _settings.Update(s => s.Appearance.CornerRadius = v);
+        }
+    }
+
+    // ------------------------------------------------------------------ Widgets
+
+    private void OnInstallWidget(object sender, RoutedEventArgs e)
+    {
+        if (_app.Actions.InstallInteractive(this) is { } installed)
+        {
+            _app.Widgets.AddWidget(installed.Id);
+        }
+    }
+
+    private void OnOpenWidgetsFolder(object sender, RoutedEventArgs e) => _app.Actions.OpenUserWidgetsFolder();
+
+    private void OnAddToDesktop(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is InstalledWidgetItem item && _app.Actions.EnsurePermissions(item.Package, this))
+        {
+            _app.Widgets.AddWidget(item.Package.Id);
+        }
+    }
+
+    private void OnEditPermissions(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is InstalledWidgetItem item)
+        {
+            _app.Actions.EditPermissions(item.Package, this);
+        }
+    }
+
+    private void OnUninstall(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is InstalledWidgetItem item)
+        {
+            _app.Actions.Uninstall(item.Package, this);
+        }
+    }
+
+    private void OnBringBack(object sender, RoutedEventArgs e)
+    {
+        _app.Widgets.BringBackOffscreenWidgets();
+        LoadWidgets();
+    }
+
+    // ------------------------------------------------------------------ Édition
+
+    private void OnHotKeyFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // Le raccourci actuel est suspendu pendant la saisie (sinon il serait intercepté par Windows).
+        _app.SuspendEditHotKey(true);
+        HotKeyStatus.Text = "Appuyez sur la nouvelle combinaison…";
+    }
+
+    private void OnHotKeyBlur(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        _app.SuspendEditHotKey(false);
+        HotKeyBox.Text = CurrentHotKey().ToString();
+        if (HotKeyStatus.Text == "Appuyez sur la nouvelle combinaison…")
+        {
+            HotKeyStatus.Text = string.Empty;
+        }
+    }
+
+    private void OnHotKeyKeyDown(object sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.Escape or Key.Tab)
+        {
+            Keyboard.ClearFocus();
+            Nav.Focus();
+            return;
+        }
+
+        var modifiers = HotKeyModifiers.None;
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            modifiers |= HotKeyModifiers.Control;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+        {
+            modifiers |= HotKeyModifiers.Alt;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+        {
+            modifiers |= HotKeyModifiers.Shift;
+        }
+
+        if ((Keyboard.Modifiers & ModifierKeys.Windows) != 0)
+        {
+            modifiers |= HotKeyModifiers.Win;
+        }
+
+        var vk = KeyInterop.VirtualKeyFromKey(key);
+        if (HotKeyGesture.IsModifierKey(vk) || key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+        {
+            HotKeyBox.Text = new HotKeyGesture(modifiers, 0x41).ToString()[..^1] + "…";
+            return;
+        }
+
+        var gesture = new HotKeyGesture(modifiers, vk);
+        HotKeyBox.Text = gesture.ToString();
+        if (!gesture.IsValid)
+        {
+            HotKeyStatus.Text = "Utilisez au moins Ctrl, Alt ou Win avec une touche.";
+            return;
+        }
+
+        if (!_app.HotKeys.IsAvailable(gesture, AppHost.EditHotKeyId))
+        {
+            HotKeyStatus.Text = $"{gesture} est déjà utilisé par une autre application.";
+            return;
+        }
+
+        _settings.Update(s => s.Edit.HotKey = gesture.ToString());
+        HotKeyStatus.Text = $"Raccourci enregistré : {gesture}";
+        Keyboard.ClearFocus();
+        Nav.Focus();
+    }
+
+    private void OnHotKeyReset(object sender, RoutedEventArgs e)
+    {
+        _settings.Update(s => s.Edit.HotKey = EditSettings.DefaultHotKey);
+        HotKeyStatus.Text = $"Raccourci par défaut : {EditSettings.DefaultHotKey}";
+    }
+
+    private void OnSnapChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.Edit.SnapToGrid = SnapToggle.IsChecked == true);
+
+    private void OnShowGridChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.Edit.ShowGrid = ShowGridToggle.IsChecked == true);
+
+    private void OnGridChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (GridText is null)
+        {
+            return;
+        }
+
+        GridText.Text = $"{e.NewValue:0} px";
+        if (!_loading && IsLoaded)
+        {
+            var v = (int)Math.Round(e.NewValue);
+            _settings.Update(s => s.Edit.GridSize = v);
+        }
+    }
+
+    private void OnEnterEdit(object sender, RoutedEventArgs e)
+    {
+        _app.EditMode?.Enter();
+        WindowState = WindowState.Minimized;
+    }
+
+    // ------------------------------------------------------------------ Dock
+
+    private void OnDockChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var position = DockLeft.IsChecked == true ? DockPosition.Left : DockRight.IsChecked == true ? DockPosition.Right : DockPosition.Bottom;
+        _settings.Update(s =>
+        {
+            s.Dock.Enabled = DockToggle.IsChecked == true;
+            s.Dock.Position = position;
+            s.Dock.AutoHide = DockAutoHide.IsChecked == true;
+            s.Dock.HideOnMaximized = DockHideMaximized.IsChecked == true;
+            s.Dock.ReplaceTaskbar = DockReplace.IsChecked == true;
+            s.Dock.Magnify = DockMagnify.IsChecked == true;
+            s.Dock.ShowClock = DockClock.IsChecked == true;
+            s.Dock.ShowRunningApps = DockRunning.IsChecked == true;
+            s.Dock.UseLauncher = DockLauncher.IsChecked == true;
+            s.Dock.WinKeyOpensLauncher = DockWinKey.IsChecked == true;
+            s.Dock.ShowSystemIcons = DockSystemIcons.IsChecked == true;
+            s.Dock.ShowTrayIcons = DockTrayIcons.IsChecked == true;
+        });
+    }
+
+    private void OnDockIconChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (DockIconText is null)
+        {
+            return;
+        }
+
+        DockIconText.Text = $"{e.NewValue:0} px";
+        if (!_loading && IsLoaded)
+        {
+            var v = (int)Math.Round(e.NewValue);
+            _settings.Update(s => s.Dock.IconSize = v);
+        }
+    }
+}

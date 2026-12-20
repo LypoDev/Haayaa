@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Horloge de test</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+    body { display: grid; place-items: stretch; padding: 10px; box-sizing: border-box;
+           font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #fff; }
+    .card { border-radius: 24px; background: rgba(18, 20, 32, .58); border: 1px solid rgba(255,255,255,.22);
+            box-shadow: 0 8px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; justify-content: center;
+            align-items: center; gap: 4px; position: relative; }
+    .badge { position: absolute; top: 10px; left: 14px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+             color: #b9c3ff; }
+    .time { font-size: 64px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .date { font-size: 15px; opacity: .85; text-transform: capitalize; }
+    .info { font-size: 11px; opacity: .6; margin-top: 6px; }
+    .corner { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #ff4d6d; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Haayaa · horloge de test</span>
+    <div class="time" id="time">--:--:--</div>
+    <div class="date" id="date"></div>
+    <div class="info" id="info"></div>
+  </div>
+  <script>
+    const fmtTime = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const fmtDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    function tick() {
+      const now = new Date();
+      document.getElementById('time').textContent = fmtTime.format(now);
+      document.getElementById('date').textContent = fmtDate.format(now);
+    }
+    tick();
+    setInterval(tick, 250);
+    function showInfo() {
+      const s = window.app ? window.app.state : {};
+      const m = s.monitor || {};
+      document.getElementById('info').textContent =
+        `${m.name || 'écran'} · échelle ${Math.round((m.scale || devicePixelRatio) * 100)} % · ${innerWidth}×${innerHeight} DIP`;
+    }
+    if (window.app) { window.app.on('state', showInfo); window.app.ready.then(showInfo); }
+    addEventListener('resize', showInfo);
+  </script>
+</body>
+</html>

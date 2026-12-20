@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application hôte WPF : icône de notification, fenêtres hôtes du bureau, réglages, dock. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Haayaa.Host</RootNamespace>
+    <AssemblyName>Haayaa</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyTitle>Haayaa — bureau vivant</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Les projets WPF n'importent pas System.IO implicitement (conflit de noms avec System.Windows.Shapes.Path). -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+    <ProjectReference Include="..\App.Native\App.Native.csproj" />
+    <ProjectReference Include="..\App.SystemInfo\App.SystemInfo.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Icône : ressource WPF (fenêtres) + fichier copié (icône de notification). -->
+    <Resource Include="Assets\app.ico" />
+    <None Update="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Runtime injecté dans les widgets, SDK partagé et pages de diagnostic. -->
+    <None Update="Runtime\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Widgets intégrés (dossier /widgets à la racine du dépôt). -->
+    <None Include="..\..\widgets\**\*" LinkBase="widgets" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,335 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+using Haayaa.Core.Bridge;
+using Haayaa.Core.Diagnostics;
+using Haayaa.Core.Permissions;
+using Haayaa.Core.Storage;
+using Haayaa.Host.Widgets;
+using Haayaa.SystemInfo;
+
+namespace Haayaa.Host.Services;
+
+/// <summary>Actions du mode édition déclenchées depuis le cadre affiché dans un widget.</summary>
+public interface IEditActions
+{
+    /// <summary>Début d'un déplacement (« move ») ou d'un redimensionnement (« resize ») à la souris.</summary>
+    void BeginInteraction(WidgetHost widget, string mode);
+
+    /// <summary>Le bouton « retirer » du cadre a été cliqué.</summary>
+    void RequestRemove(WidgetHost widget);
+}
+
+/// <summary>
+/// Définition de l'API <c>window.app</c> côté hôte : chaque méthode est enregistrée avec la permission
+/// qu'elle exige ; le <see cref="BridgeRouter"/> vérifie la permission avant chaque appel.
+/// </summary>
+public sealed class BridgeApi : IDisposable
+{
+    public const string TopicSystem = "system";
+    public const string TopicMedia = "media";
+
+    private readonly BridgeRouter _router;
+    private readonly SubscriptionHub _hub;
+    private readonly SystemMonitor _system;
+    private readonly MediaSessionMonitor _media;
+    private readonly WidgetStorageService _storage;
+    private readonly ThemeService _theme;
+    private readonly NotificationService _notifications;
+    private readonly PermissionService _permissions;
+    private readonly Func<WidgetHost, JsonObject> _buildState;
+
+    public BridgeApi(BridgeRouter router, SubscriptionHub hub, SystemMonitor system, MediaSessionMonitor media,
+        WidgetStorageService storage, ThemeService theme, NotificationService notifications, PermissionService permissions,
+        Func<WidgetHost, JsonObject> buildState)
+    {
+        _router = router;
+        _hub = hub;
+        _system = system;
+        _media = media;
+        _storage = storage;
+        _theme = theme;
+        _notifications = notifications;
+        _permissions = permissions;
+        _buildState = buildState;
+
+        _hub.TopicActivated += OnTopicActivated;
+        _hub.TopicDeactivated += OnTopicDeactivated;
+        _system.Updated += OnSystemUpdated;
+        _media.Changed += OnMediaChanged;
+    }
+
+    /// <summary>Actions du mode édition (null tant que le mode édition n'est pas disponible).</summary>
+    public IEditActions? Edit { get; set; }
+
+    /// <summary>Réception des rapports d'autotest (mode --selftest uniquement).</summary>
+    public Action<WidgetHost, JsonElement>? SelfTestReport { get; set; }
+
+    public void Register()
+    {
+        var r = _router;
+
+        // ---- Sans permission
+        r.Register("host.ready", null, (ctx, _) => Task.FromResult<object?>(_buildState(Widget(ctx))));
+        r.Register("permissions.list", null, (ctx, _) => Task.FromResult<object?>(ListPermissions(Widget(ctx))));
+        r.Register("log", null, (ctx, p) =>
+        {
+            var level = BridgeRouter.OptionalString(p, "level", 16) ?? "info";
+            var message = BridgeRouter.OptionalString(p, "message", 2000) ?? string.Empty;
+            var line = $"[widget:{ctx.WidgetId}] {message}";
+            if (level is "error" or "warn")
+            {
+                Log.Warn(line);
+            }
+            else
+            {
+                Log.Info(line);
+            }
+
+            return Done();
+        });
+        r.Register("system.unsubscribe", null, (ctx, _) =>
+        {
+            _hub.Remove(Widget(ctx), TopicSystem);
+            return Done();
+        });
+        r.Register("media.unsubscribe", null, (ctx, _) =>
+        {
+            _hub.Remove(Widget(ctx), TopicMedia);
+            return Done();
+        });
+
+        // ---- system.read
+        r.Register("system.get", WidgetPermissions.SystemRead, async (_, _) => await Task.Run(_system.GetSnapshot));
+        r.Register("system.subscribe", WidgetPermissions.SystemRead, async (ctx, _) =>
+        {
+            _hub.Add(Widget(ctx), TopicSystem);
+            return await Task.Run(_system.GetSnapshot);
+        });
+
+        // ---- storage
+        r.Register("storage.get", WidgetPermissions.Storage, (ctx, p) =>
+            Task.FromResult<object?>(_storage.Get(ctx.InstanceId, BridgeRouter.RequireString(p, "key", WidgetStorageService.MaxKeyLength))));
+        r.Register("storage.set", WidgetPermissions.Storage, (ctx, p) =>
+        {
+            var key = BridgeRouter.RequireString(p, "key", WidgetStorageService.MaxKeyLength);
+            JsonNode? value = null;
+            if (BridgeRouter.TryGetProperty(p, "value", out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
+            {
+                value = JsonNode.Parse(v.GetRawText());
+            }
+
+            _storage.Set(ctx.InstanceId, key, value);
+            return Done();
+        });
+        r.Register("storage.remove", WidgetPermissions.Storage, (ctx, p) =>
+            Task.FromResult<object?>(_storage.Remove(ctx.InstanceId, BridgeRouter.RequireString(p, "key", WidgetStorageService.MaxKeyLength))));
+        r.Register("storage.keys", WidgetPermissions.Storage, (ctx, _) => Task.FromResult<object?>(_storage.Keys(ctx.InstanceId)));
+        r.Register("storage.getAll", WidgetPermissions.Storage, (ctx, _) => Task.FromResult<object?>(_storage.GetAll(ctx.InstanceId)));
+        r.Register("storage.clear", WidgetPermissions.Storage, (ctx, _) =>
+        {
+            _storage.Clear(ctx.InstanceId);
+            return Done();
+        });
+
+        // ---- theme.read
+        r.Register("theme.get", WidgetPermissions.ThemeRead, (_, _) => Task.FromResult<object?>(_theme.BuildThemeReadResult()));
+
+        // ---- notifications
+        r.Register("notifications.show", WidgetPermissions.Notifications, (ctx, p) =>
+        {
+            var w = Widget(ctx);
+            var (title, body) = ReadNotification(w, p);
+            return Task.FromResult<object?>(_notifications.Show(ctx.InstanceId, title, body));
+        });
+        r.Register("notifications.schedule", WidgetPermissions.Notifications, (ctx, p) =>
+        {
+            var w = Widget(ctx);
+            var (title, body) = ReadNotification(w, p);
+            DateTimeOffset at;
+            if (BridgeRouter.OptionalNumber(p, "at") is { } epochMs)
+            {
+                at = DateTimeOffset.FromUnixTimeMilliseconds((long)epochMs).ToLocalTime();
+            }
+            else if (BridgeRouter.OptionalNumber(p, "delay") is { } delayMs)
+            {
+                at = DateTimeOffset.Now.AddMilliseconds(Math.Max(0, delayMs));
+            }
+            else
+            {
+                throw new BridgeException(BridgeErrors.InvalidParams, "Indiquez « at » (date en ms) ou « delay » (délai en ms).");
+            }
+
+            if (at > DateTimeOffset.Now.AddDays(7))
+            {
+                throw new BridgeException(BridgeErrors.InvalidParams, "Une notification ne peut pas être programmée à plus de 7 jours.");
+            }
+
+            var id = _notifications.Schedule(ctx.InstanceId, BridgeRouter.OptionalString(p, "id", 64), at, title, body);
+            return Task.FromResult<object?>(new { id, at = at.ToUnixTimeMilliseconds() });
+        });
+        r.Register("notifications.cancel", WidgetPermissions.Notifications, (ctx, p) =>
+            Task.FromResult<object?>(_notifications.Cancel(ctx.InstanceId, BridgeRouter.RequireString(p, "id", 64))));
+
+        // ---- media
+        r.Register("media.get", WidgetPermissions.Media, async (_, _) => await _media.GetAsync());
+        r.Register("media.subscribe", WidgetPermissions.Media, async (ctx, _) =>
+        {
+            _hub.Add(Widget(ctx), TopicMedia);
+            return await _media.GetAsync();
+        });
+        r.Register("media.control", WidgetPermissions.Media, async (_, p) =>
+        {
+            var action = BridgeRouter.RequireString(p, "action", 32);
+            if (action is not ("playPause" or "play" or "pause" or "next" or "previous" or "stop"))
+            {
+                throw new BridgeException(BridgeErrors.InvalidParams, "Action inconnue : " + action);
+            }
+
+            return await _media.ControlAsync(action);
+        });
+
+        // ---- Mode édition (uniquement quand il est actif)
+        r.Register("host.edit.begin", null, (ctx, p) =>
+        {
+            var w = Widget(ctx);
+            if (Edit is null || !w.Monitor.IsEditing)
+            {
+                throw new BridgeException(BridgeErrors.Unavailable, "Le mode édition n'est pas actif.");
+            }
+
+            Edit.BeginInteraction(w, BridgeRouter.OptionalString(p, "mode", 16) == "resize" ? "resize" : "move");
+            return Done();
+        });
+        r.Register("host.edit.remove", null, (ctx, _) =>
+        {
+            var w = Widget(ctx);
+            if (Edit is null || !w.Monitor.IsEditing)
+            {
+                throw new BridgeException(BridgeErrors.Unavailable, "Le mode édition n'est pas actif.");
+            }
+
+            // Différé : la page qui a émis la demande va être détruite.
+            Application.Current.Dispatcher.BeginInvoke(() => Edit.RequestRemove(w));
+            return Done();
+        });
+
+        // ---- Autotest
+        r.Register("host.selftest.report", null, (ctx, p) =>
+        {
+            if (SelfTestReport is null)
+            {
+                throw new BridgeException(BridgeErrors.MethodNotFound, "Méthode inconnue : host.selftest.report");
+            }
+
+            SelfTestReport(Widget(ctx), p);
+            return Done();
+        });
+    }
+
+    private static WidgetHost Widget(IBridgeContext ctx) =>
+        ctx as WidgetHost ?? throw new BridgeException(BridgeErrors.InvalidRequest, "Contexte d'appel invalide.");
+
+    private static Task<object?> Done() => Task.FromResult<object?>(null);
+
+    private object ListPermissions(WidgetHost w)
+    {
+        return w.Package.Manifest.Permissions
+            .Distinct(StringComparer.Ordinal)
+            .Select(p =>
+            {
+                var info = WidgetPermissions.Describe(p);
+                return new
+                {
+                    id = p,
+                    title = info.Title,
+                    description = info.Description,
+                    known = WidgetPermissions.IsKnown(p),
+                    granted = w.HasPermission(p),
+                    decided = _permissions.GetDecision(w.WidgetId, p) is not null,
+                };
+            })
+            .ToList();
+    }
+
+    private static (string Title, string Body) ReadNotification(WidgetHost w, JsonElement p)
+    {
+        var title = BridgeRouter.OptionalString(p, "title", 200);
+        var body = BridgeRouter.OptionalString(p, "body", 1000) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(body))
+        {
+            throw new BridgeException(BridgeErrors.InvalidParams, "« title » ou « body » est obligatoire.");
+        }
+
+        return (string.IsNullOrWhiteSpace(title) ? w.Package.Manifest.Name : title!, body);
+    }
+
+    // ------------------------------------------------------------------ Flux
+
+    private void OnTopicActivated(string topic)
+    {
+        switch (topic)
+        {
+            case TopicSystem:
+                _system.AddSubscriber();
+                break;
+            case TopicMedia:
+                _ = _media.AddSubscriberAsync();
+                break;
+        }
+    }
+
+    private void OnTopicDeactivated(string topic)
+    {
+        switch (topic)
+        {
+            case TopicSystem:
+                _system.RemoveSubscriber();
+                break;
+            case TopicMedia:
+                _media.RemoveSubscriber();
+                break;
+        }
+    }
+
+    private void OnSystemUpdated(SystemSnapshot snapshot)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() => Broadcast(TopicSystem, WidgetPermissions.SystemRead, "system.update", snapshot));
+    }
+
+    private void OnMediaChanged(MediaState? state)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() => Broadcast(TopicMedia, WidgetPermissions.Media, "media.update", state));
+    }
+
+    /// <summary>Diffuse un événement aux abonnés d'un flux qui ont (toujours) la permission requise.</summary>
+    private void Broadcast(string topic, string permission, string eventName, object? data)
+    {
+        var subscribers = _hub.Subscribers(topic);
+        if (subscribers.Count == 0)
+        {
+            return;
+        }
+
+        var json = BridgeRouter.EventMessage(eventName, data);
+        foreach (var w in subscribers)
+        {
+            if (w.HasPermission(permission))
+            {
+                w.PostMessageJson(json);
+            }
+            else
+            {
+                _hub.Remove(w, topic);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _hub.TopicActivated -= OnTopicActivated;
+        _hub.TopicDeactivated -= OnTopicDeactivated;
+        _system.Updated -= OnSystemUpdated;
+        _media.Changed -= OnMediaChanged;
+    }
+}

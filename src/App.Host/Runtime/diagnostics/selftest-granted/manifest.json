@@ -1,0 +1,9 @@
+{
+  "id": "haayaa.diagnostics.selftest-granted",
+  "name": "Autotest (permissions accordées)",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Widget de diagnostic : system.read, storage et theme.read accordées.",
+  "defaultSize": { "width": 300, "height": 260 },
+  "permissions": ["system.read", "storage", "theme.read"]
+}

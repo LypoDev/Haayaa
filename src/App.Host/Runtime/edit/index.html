@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mode édition</title>
+<style>
+  :root {
+    --accent: #7c8cff;
+    --grid: 16px;
+    --radius: 18px;
+    color-scheme: dark;
+  }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent;
+               font: 13px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; cursor: default; }
+  .veil { position: fixed; inset: 0; background: rgba(8, 10, 18, .34); animation: fade .18s ease-out both; }
+  html[data-theme="light"] .veil { background: rgba(20, 24, 40, .22); }
+  .area { position: absolute; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+  .grid { position: absolute; inset: 0; opacity: .9; transition: opacity .2s;
+          background-image: radial-gradient(circle, rgba(255,255,255,.42) 1.05px, transparent 1.6px); }
+  .grid.major { background-image: radial-gradient(circle, rgba(255,255,255,.75) 1.5px, transparent 2px); }
+  html[data-grid="off"] .grid { opacity: 0; }
+  .target { position: absolute; box-sizing: border-box; border-radius: var(--radius); display: none;
+            border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+            transition: left .07s ease-out, top .07s ease-out, width .07s ease-out, height .07s ease-out; }
+  .target.show { display: block; }
+  .target .dims { position: absolute; right: 8px; bottom: 6px; color: #fff; font-weight: 600; font-size: 11px;
+                  background: rgba(0,0,0,.5); border-radius: 999px; padding: 2px 8px; }
+  .hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; display: flex; gap: 14px; align-items: center;
+          padding: 9px 18px; border-radius: 999px; color: rgba(255,255,255,.92); white-space: nowrap;
+          background: rgba(16, 18, 28, .72); box-shadow: 0 8px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08);
+          backdrop-filter: blur(16px); animation: rise .25s ease-out both; }
+  .hint b { color: #fff; font-weight: 600; }
+  .hint .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .hint kbd { font: 600 11px "Segoe UI", sans-serif; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.14); }
+  .sep { width: 1px; height: 14px; background: rgba(255,255,255,.2); }
+  .toast { position: absolute; left: 50%; transform: translate(-50%, 8px); bottom: 74px; padding: 8px 16px; border-radius: 999px;
+           color: #fff; background: rgba(16,18,28,.82); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, 10px); } }
+</style>
+</head>
+<body>
+  <div class="veil"></div>
+  <div class="area" id="area"><div class="grid" id="grid"></div><div class="grid major" id="major"></div></div>
+  <div class="target" id="target"><span class="dims" id="dims"></span></div>
+  <div class="hint" id="hint">
+    <span class="dot"></span><b>Mode édition</b><span class="sep"></span>
+    <span>Glissez un widget pour le déplacer, son coin <b>↘</b> pour le redimensionner</span><span class="sep"></span>
+    <span><kbd>Alt</kbd> sans aimantation</span><span class="sep"></span>
+    <span><kbd>Échap</kbd> ou <kbd id="hotkey">Ctrl+Alt+E</kbd> pour terminer</span>
+  </div>
+  <div class="toast" id="toast"></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let state = window.__HAAYAA_EDIT__ || {};
+
+  function apply(s) {
+    state = s || state;
+    const root = document.documentElement;
+    const t = state.theme || {};
+    root.dataset.theme = t.mode === 'light' ? 'light' : 'dark';
+    root.dataset.grid = state.showGrid && state.snap ? 'on' : 'off';
+    root.style.setProperty('--accent', t.accent || '#7c8cff');
+    root.style.setProperty('--radius', (t.radius || 18) + 'px');
+    const g = Math.max(4, state.grid || 16);
+    const a = state.workArea || { x: 0, y: 0, width: innerWidth, height: innerHeight };
+    const area = $('area');
+    Object.assign(area.style, { left: a.x + 'px', top: a.y + 'px', width: a.width + 'px', height: a.height + 'px' });
+    // Points aux intersections de la grille, alignés sur l'origine du moniteur (comme l'aimantation).
+    const ox = -(((a.x % g) + g) % g) - g / 2;
+    const oy = -(((a.y % g) + g) % g) - g / 2;
+    const grid = $('grid');
+    grid.style.backgroundSize = g + 'px ' + g + 'px';
+    grid.style.backgroundPosition = ox + 'px ' + oy + 'px';
+    const M = g * 4;
+    const major = $('major');
+    major.style.backgroundSize = M + 'px ' + M + 'px';
+    major.style.backgroundPosition = (-(((a.x % M) + M) % M) - M / 2) + 'px ' + (-(((a.y % M) + M) % M) - M / 2) + 'px';
+    $('hotkey').textContent = state.hotkey || 'Ctrl+Alt+E';
+    $('hint').style.display = state.showHint === false ? 'none' : 'flex';
+  }
+
+  function showTarget(r) {
+    const el = $('target');
+    if (!r) { el.classList.remove('show'); return; }
+    Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height + 'px' });
+    $('dims').textContent = Math.round(r.width) + ' × ' + Math.round(r.height);
+    el.classList.add('show');
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  window.chrome.webview.addEventListener('message', (ev) => {
+    const m = ev.data || {};
+    if (m.event === 'state') apply(m.data);
+    else if (m.event === 'target') showTarget(m.data);
+    else if (m.event === 'toast') toast(m.data && m.data.text);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.chrome.webview.postMessage({ cmd: 'exit' });
+  });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('resize', () => apply());
+  apply(state);
+  window.chrome.webview.postMessage({ cmd: 'ready' });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Haayaa.Core.Diagnostics;
+using Haayaa.Core.IO;
+using Haayaa.Core.Layout;
+using Haayaa.Core.Widgets;
+using Haayaa.Host.Desktop;
+using Haayaa.Host.Widgets;
+
+namespace Haayaa.Host.Diagnostics;
+
+/// <summary>
+/// Tests fonctionnels des widgets intégrés (Haayaa.exe --widget-tests) : chaque widget est chargé dans son propre
+/// WebView2, puis un scénario (Runtime/diagnostics/scenarios/&lt;dossier&gt;.js) y simule l'utilisateur (clics, saisie)
+/// et vérifie l'affichage et l'enregistrement des données. Le dossier de données est isolé ; code de sortie 0 si
+/// toutes les vérifications réussissent.
+/// </summary>
+public sealed class WidgetScenarioTests
+{
+    private const string ScenarioPlaceholder = "/*SCENARIO*/";
+
+    /// <summary>Harnais injecté dans le widget : outils de test (attente, clic, saisie, vérification) et collecte des résultats.</summary>
+    private const string Harness = """
+        (() => {
+          if (window.__haayaaTest && window.__haayaaTest.running) return 'busy';
+          const state = window.__haayaaTest = { running: true, done: false, results: [] };
+          const results = state.results;
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const el = (target) => {
+            const e = typeof target === 'string' ? document.querySelector(target) : target;
+            if (!e) throw new Error('élément introuvable : ' + target);
+            return e;
+          };
+          const onError = (e) => results.push({ name: 'erreur JavaScript', ok: false, detail: String((e.error && e.error.stack) || e.message || e.reason || e).slice(0, 400) });
+          window.addEventListener('error', onError);
+          window.addEventListener('unhandledrejection', (e) => onError({ message: String(e.reason && (e.reason.stack || e.reason.message) || e.reason) }));
+          const t = {
+            $: (s) => document.querySelector(s),
+            $$: (s) => Array.from(document.querySelectorAll(s)),
+            sleep,
+            text: (s) => ((document.querySelector(s) || {}).textContent || '').trim(),
+            async until(fn, label, timeout = 5000) {
+              const start = performance.now();
+              let last = null;
+              while (performance.now() - start < timeout) {
+                try { const v = await fn(); if (v) return v; } catch (e) { last = e; }
+                await sleep(60);
+              }
+              throw new Error('délai dépassé : ' + label + (last ? ' (' + last.message + ')' : ''));
+            },
+            check(name, ok, detail) {
+              results.push({ name, ok: !!ok, detail: detail == null ? null : String(detail).slice(0, 300) });
+              return !!ok;
+            },
+            note(name, detail) { results.push({ name, ok: true, note: true, detail: detail == null ? null : String(detail).slice(0, 300) }); },
+            click(target) { const e = el(target); e.click(); return e; },
+            input(target, value) {
+              const e = el(target);
+              e.focus();
+              e.value = value;
+              e.dispatchEvent(new Event('input', { bubbles: true }));
+              return e;
+            },
+            key(target, key, options) { el(target).dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key, bubbles: true, cancelable: true }, options))); },
+            visible(target) {
+              const e = typeof target === 'string' ? document.querySelector(target) : target;
+              if (!e) return false;
+              const r = e.getBoundingClientRect();
+              const cs = getComputedStyle(e);
+              return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.closest('.hidden');
+            },
+          };
+          const scenario = /*SCENARIO*/;
+          Promise.resolve()
+            .then(() => scenario(t))
+            .then(async () => {
+              // Régression : aucun contenu ne doit rester décalé (défilement provoqué par un focus, par exemple).
+              await sleep(400);
+              const card = document.querySelector('.card');
+              const scrolled = (card ? card.scrollTop + card.scrollLeft : 0) + document.scrollingElement.scrollTop + document.scrollingElement.scrollLeft;
+              t.check('contenu non décalé', scrolled === 0, scrolled ? 'défilement de ' + scrolled + ' px' : null);
+            })
+            .catch((e) => results.push({ name: 'exception', ok: false, detail: String((e && e.stack) || e).slice(0, 600) }))
+            .finally(() => { state.running = false; state.done = true; });
+          return 'started';
+        })();
+        """;
+
+    private readonly AppHost _app;
+    private readonly string? _capturePath;
+
+    public WidgetScenarioTests(AppHost app, string? capturePath)
+    {
+        _app = app;
+        _capturePath = capturePath;
+    }
+
+    public async Task<int> RunAsync(MonitorHost host)
+    {
+        // Widgets souvent recouverts par des fenêtres : sans cela, Chromium ralentirait leurs minuteries.
+        _app.WidgetServices!.Environments.AdditionalArguments.AddRange(new[]
+        {
+            "--disable-features=CalculateNativeWinOcclusion",
+            "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding",
+        });
+
+        var scenariosDir = Path.Combine(_app.Paths.RuntimeDir, "diagnostics", "scenarios");
+        var packages = _app.Catalog.Packages
+            .Where(p => p.IsBuiltIn && File.Exists(ScenarioPath(scenariosDir, p)))
+            .OrderBy(p => p.Id, StringComparer.Ordinal)
+            .ToList();
+        var missing = _app.Catalog.Packages.Where(p => p.IsBuiltIn && !packages.Contains(p)).Select(p => p.Id).ToList();
+        Log.Info($"[tests widgets] {packages.Count} scénario(s) : {string.Join(", ", packages.Select(p => p.Id))}" +
+                 (missing.Count > 0 ? $" — sans scénario : {string.Join(", ", missing)}" : string.Empty));
+
+        var runs = new List<Run>();
+        double x = 40, y = 40, rowHeight = 0;
+        foreach (var package in packages)
+        {
+            // Toutes les permissions demandées sont accordées (dossier de données isolé).
+            _app.Permissions.SetDecisions(package.Id, package.Manifest.Permissions.Distinct().ToDictionary(p => p, _ => true));
+            var size = package.Manifest.DefaultSize;
+            if (x + size.Width > host.Monitor.WidthDip - 40)
+            {
+                x = 40;
+                y += rowHeight + 24;
+                rowHeight = 0;
+            }
+
+            var placement = new WidgetPlacement
+            {
+                InstanceId = "test-" + Path.GetFileName(package.RootPath),
+                WidgetId = package.Id,
+                X = x,
+                Y = y,
+                Width = size.Width,
+                Height = size.Height,
+            };
+            x += size.Width + 24;
+            rowHeight = Math.Max(rowHeight, size.Height);
+
+            var widget = new WidgetHost(_app.WidgetServices!, package, placement, host);
+            var run = new Run(package, widget, File.ReadAllText(ScenarioPath(scenariosDir, package)));
+            runs.Add(run);
+            _ = widget.StartAsync();
+        }
+
+        // Les scénarios s'exécutent en parallèle (un WebView2 par widget).
+        await Task.WhenAll(runs.Select(RunScenarioAsync));
+
+        if (_capturePath is not null)
+        {
+            _app.CaptureDesktop(_capturePath);
+        }
+
+        foreach (var run in runs)
+        {
+            run.Widget.Dispose();
+        }
+
+        var total = runs.Sum(r => r.Checks.Count(c => !c.Note));
+        var failed = runs.Sum(r => r.Checks.Count(c => !c.Ok));
+        foreach (var run in runs)
+        {
+            var bad = run.Checks.Where(c => !c.Ok).ToList();
+            var count = run.Checks.Count(c => !c.Note);
+            Log.Info($"[tests widgets] {(bad.Count == 0 ? "OK   " : "ÉCHEC")} {run.Package.Id} : {count - bad.Count}/{count} vérification(s) en {run.Elapsed.TotalSeconds:0.0} s");
+            foreach (var c in run.Checks.Where(c => !c.Ok || c.Note))
+            {
+                Log.Info($"[tests widgets]        {(c.Ok ? "•" : "✗")} {c.Name}{(c.Detail is null ? string.Empty : " — " + c.Detail)}");
+            }
+        }
+
+        var ok = failed == 0 && runs.Count > 0;
+        Log.Info(ok
+            ? $"[tests widgets] RÉUSSI : {total} vérification(s) sur {runs.Count} widget(s)"
+            : $"[tests widgets] ÉCHEC : {failed} vérification(s) en échec sur {total}");
+        WriteReport(runs, ok);
+        return ok ? 0 : 1;
+    }
+
+    private static string ScenarioPath(string dir, WidgetPackage p) => Path.Combine(dir, Path.GetFileName(p.RootPath) + ".js");
+
+    private async Task RunScenarioAsync(Run run)
+    {
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            // Chargement du widget.
+            var deadline = DateTime.UtcNow.AddSeconds(40);
+            while (run.Widget.State is WidgetHostState.Created or WidgetHostState.Loading && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(100);
+            }
+
+            if (run.Widget.State != WidgetHostState.Ready || run.Widget.CoreWebView2 is not { } web)
+            {
+                run.Fail("chargement du widget", $"état {run.Widget.State} {run.Widget.LastError}");
+                return;
+            }
+
+            var script = Harness.Replace(ScenarioPlaceholder, "(\n" + run.Script + "\n)", StringComparison.Ordinal);
+            var started = await web.ExecuteScriptAsync(script);
+            if (!started.Contains("started", StringComparison.Ordinal))
+            {
+                run.Fail("démarrage du scénario", started);
+                return;
+            }
+
+            // Attente du résultat (le scénario est asynchrone).
+            deadline = DateTime.UtcNow.AddSeconds(60);
+            while (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(250);
+                var raw = await web.ExecuteScriptAsync("JSON.stringify(window.__haayaaTest || null)");
+                var json = JsonSerializer.Deserialize<string>(raw);
+                if (json is null || json == "null")
+                {
+                    continue;
+                }
+
+                var state = JsonNode.Parse(json);
+                if (state?["done"]?.GetValue<bool>() != true)
+                {
+                    continue;
+                }
+
+                foreach (var r in state["results"]?.AsArray() ?? new JsonArray())
+                {
+                    run.Checks.Add(new Check(
+                        r?["name"]?.GetValue<string>() ?? "?",
+                        r?["ok"]?.GetValue<bool>() == true,
+                        r?["note"]?.GetValue<bool>() == true,
+                        r?["detail"]?.GetValue<string>()));
+                }
+
+                if (run.Checks.Count == 0)
+                {
+                    run.Fail("scénario", "aucune vérification effectuée");
+                }
+
+                return;
+            }
+
+            run.Fail("scénario", "délai dépassé (60 s)");
+        }
+        catch (Exception ex)
+        {
+            run.Fail("exécution du scénario", ex.Message);
+        }
+        finally
+        {
+            run.Elapsed = watch.Elapsed;
+        }
+    }
+
+    private void WriteReport(IReadOnlyList<Run> runs, bool ok)
+    {
+        var report = new
+        {
+            ok,
+            date = DateTimeOffset.Now,
+            widgets = runs.Select(r => new
+            {
+                id = r.Package.Id,
+                ok = r.Checks.All(c => c.Ok),
+                seconds = Math.Round(r.Elapsed.TotalSeconds, 2),
+                checks = r.Checks.Select(c => new { name = c.Name, ok = c.Ok, note = c.Note, detail = c.Detail }),
+            }),
+        };
+        var path = Path.Combine(_app.Paths.LogsDir, "widget-tests-result.json");
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(report, JsonDefaults.Files));
+        Log.Info($"[tests widgets] rapport détaillé : {path}");
+    }
+
+    private sealed record Check(string Name, bool Ok, bool Note, string? Detail);
+
+    private sealed class Run
+    {
+        public Run(WidgetPackage package, WidgetHost widget, string script)
+        {
+            Package = package;
+            Widget = widget;
+            Script = script;
+        }
+
+        public WidgetPackage Package { get; }
+
+        public WidgetHost Widget { get; }
+
+        public string Script { get; }
+
+        public List<Check> Checks { get; } = new();
+
+        public TimeSpan Elapsed { get; set; }
+
+        public void Fail(string name, string? detail) => Checks.Add(new Check(name, false, false, detail));
+    }
+}

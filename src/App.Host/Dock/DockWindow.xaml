@@ -1,0 +1,70 @@
+<Window x:Class="Haayaa.Host.Dock.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Haayaa — Dock"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        Focusable="False"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="{StaticResource UiFont}"
+        Foreground="{DynamicResource TextBrush}"
+        Width="480" Height="96">
+    <!-- Fenêtre transparente (pixels entièrement transparents : les clics passent au travers). -->
+    <Grid x:Name="Root">
+        <Border x:Name="Panel" BorderThickness="1" AllowDrop="True">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="Slide" />
+            </Border.RenderTransform>
+            <DockPanel x:Name="Layout" LastChildFill="True">
+
+                <!-- Bouton Démarrer -->
+                <Grid x:Name="StartButton" Background="Transparent" ToolTip="Démarrer">
+                    <Border x:Name="StartHover" CornerRadius="10" Opacity="0" Background="{DynamicResource SurfaceHoverBrush}" />
+                    <Viewbox x:Name="StartLogo" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="20" Height="20">
+                            <Rectangle Width="9.3" Height="9.3" RadiusX="1.4" RadiusY="1.4" Fill="{DynamicResource AccentBrush}" />
+                            <Rectangle Canvas.Left="10.7" Width="9.3" Height="9.3" RadiusX="1.4" RadiusY="1.4" Fill="{DynamicResource AccentBrush}" />
+                            <Rectangle Canvas.Top="10.7" Width="9.3" Height="9.3" RadiusX="1.4" RadiusY="1.4" Fill="{DynamicResource AccentBrush}" />
+                            <Rectangle Canvas.Left="10.7" Canvas.Top="10.7" Width="9.3" Height="9.3" RadiusX="1.4" RadiusY="1.4" Fill="{DynamicResource AccentBrush}" />
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+                <Border x:Name="StartSeparator" Background="{DynamicResource TextMutedBrush}" Opacity="0.35" IsHitTestVisible="False" />
+
+                <!-- Zone d'état (applications en arrière-plan, réseau, son, batterie), bureau et horloge -->
+                <StackPanel x:Name="SystemPanel">
+                    <WrapPanel x:Name="TrayPanel" />
+                    <WrapPanel x:Name="StatusPanel" />
+                    <Grid x:Name="DesktopButton" Background="Transparent" ToolTip="Afficher le bureau">
+                        <Border x:Name="DesktopHover" CornerRadius="10" Opacity="0" Background="{DynamicResource SurfaceHoverBrush}" />
+                        <TextBlock x:Name="DesktopGlyph" Text="&#xE7F4;" FontFamily="{StaticResource IconFont}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid x:Name="ClockButton" Background="Transparent" ToolTip="Notifications et calendrier">
+                        <Border x:Name="ClockHover" CornerRadius="10" Opacity="0" Background="{DynamicResource SurfaceHoverBrush}" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0">
+                            <TextBlock x:Name="ClockTime" FontFamily="{StaticResource UiDisplayFont}" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="ClockDate" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <Border x:Name="SystemSeparator" Background="{DynamicResource TextMutedBrush}" Opacity="0.35" IsHitTestVisible="False" />
+
+                <!-- Applications -->
+                <Grid x:Name="AppsArea">
+                    <StackPanel x:Name="AppsPanel" />
+                    <Canvas x:Name="Overlay" IsHitTestVisible="False">
+                        <Border x:Name="InsertMarker" CornerRadius="2" Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                    </Canvas>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

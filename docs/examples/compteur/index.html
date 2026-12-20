@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compteur</title>
+<!-- Style commun des widgets (verre dépoli, thème clair/sombre, boutons…) -->
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="compteur.css">
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <span class="title">Compteur</span>
+  </div>
+  <div class="value" id="value">0</div>
+  <div class="actions">
+    <button class="btn" id="minus" title="Retirer 1">−1</button>
+    <button class="btn primary" id="plus" title="Ajouter 1">+1</button>
+    <button class="icon-btn" id="reset" title="Remettre à zéro"><i data-icon="reset"></i></button>
+  </div>
+  <div class="cpu" id="cpu"></div>
+</div>
+<!-- Utilitaires communs (window.W), puis le script du widget -->
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="compteur.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+.card { container-type: size; padding: 12px 16px 12px; }
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.now { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "where main" "details main"; align-items: center; column-gap: 10px; }
+.where { grid-area: where; min-width: 0; }
+.main { grid-area: main; display: flex; align-items: center; gap: 4px; }
+.details { grid-area: details; font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-self: end; }
+.details span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.details svg { width: 13px; height: 13px; }
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-left: -4px;
+  padding: 2px 6px 2px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: 600 clamp(14px, 6.6cqh, 19px) var(--font-display);
+  cursor: pointer;
+}
+.place:hover { background: var(--fill); }
+.place svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
+.place span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cond { font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon { width: clamp(44px, 26cqh, 86px); height: clamp(44px, 26cqh, 86px); }
+.icon svg { width: 100%; height: 100%; overflow: visible; }
+.temp { font-size: clamp(34px, 24cqh, 72px); font-weight: 500; }
+.days { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: calc(var(--radius) * .55);
+  background: var(--fill);
+  min-width: 0;
+}
+.day .dn { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: capitalize; }
+.day .di { width: 26px; height: 26px; }
+.day .di svg { width: 100%; height: 100%; overflow: visible; }
+.day .tt { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day .tt .lo { color: var(--muted); margin-left: 4px; }
+.day .pp { font-size: 10.5px; color: #6cb6ff; min-height: 13px; }
+.status { position: absolute; left: 16px; bottom: 8px; right: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.card:hover .status { opacity: .8; }
+.settings-btn { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .2s; }
+.card:hover .settings-btn, .settings-btn:focus-visible { opacity: 1; }
+.search { display: flex; gap: 6px; }
+.search .field { flex: 1; }
+.results { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.results button { text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; }
+.results button:hover { background: var(--fill-strong); }
+.results button.current { box-shadow: inset 0 0 0 1px var(--accent); }
+.results small { color: var(--muted); font-size: 11px; }
+.results .msg { color: var(--muted); padding: 6px 8px; font-size: 12px; }
+.opts { padding-top: 2px; }
+
+/* Compact : pas de prévisions si la hauteur manque. */
+@container (max-height: 200px) { .days { display: none; } .content { justify-content: center; } }
+@container (max-width: 300px) { .details { display: none; } .days { grid-template-columns: repeat(4, 1fr); } .day:nth-child(5) { display: none; } }
+/* Large : prévisions à droite. */
+@container (min-width: 560px) and (max-height: 300px) {
+  .content { flex-direction: row; align-items: stretch; }
+  .now { flex: 0 0 46%; }
+  .days { align-self: center; height: 80%; }
+}

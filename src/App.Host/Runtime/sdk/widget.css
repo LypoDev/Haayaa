@@ -1,0 +1,322 @@
+/*
+ * Haayaa — style commun des widgets intégrés.
+ * Inclure avec : <link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+ * Les variables --app-* sont fournies par l'hôte (thème clair/sombre, accent, teinte, fond flouté).
+ */
+:root {
+  --accent: var(--app-accent, #7c8cff);
+  --accent-text: var(--app-accent-text, #0b0d1a);
+  --text: var(--app-text, #f3f4f8);
+  --muted: var(--app-text-muted, #a9aec3);
+  --tint: var(--app-tint, #161821);
+  --opacity: var(--app-card-opacity, .62);
+  --radius: var(--app-radius, 18px);
+  /* Marge entre le bord de la fenêtre du widget et la carte : elle contient toute l'ombre. */
+  --inset: 10px;
+  --line: rgba(255, 255, 255, .10);
+  --fill: rgba(255, 255, 255, .06);
+  --fill-strong: rgba(255, 255, 255, .12);
+  --hover: rgba(255, 255, 255, .16);
+  /* Ombre qui s'éteint dans la marge (décalage + flou ≤ --inset) : au-delà, elle serait coupée net en rectangle
+     par le bord de la fenêtre. Elle suit les coins arrondis de la carte. */
+  --shadow: 0 1px 2px rgba(0, 0, 0, .20), 0 2px 8px rgba(0, 0, 0, .24);
+  --danger: #ff6b6b;
+  --success: #3dd68c;
+  --warning: #ffb547;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  /* Sur un fond sombre, une carte claire trop transparente devient grise et peu lisible : opacité minimale relevée. */
+  --opacity: calc(.3 + var(--app-card-opacity, .62) * .7);
+  --line: rgba(20, 22, 30, .10);
+  --fill: rgba(20, 22, 30, .05);
+  --fill-strong: rgba(20, 22, 30, .09);
+  --hover: rgba(20, 22, 30, .14);
+  --shadow: 0 1px 2px rgba(30, 40, 70, .12), 0 2px 8px rgba(30, 40, 70, .16);
+  --danger: #d93f3f;
+  --success: #1f9d5c;
+  --warning: #b86e00;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* « clip » interdit aussi le défilement programmatique (focus d'un champ hors de la carte). */
+  overflow: clip;
+  background: transparent;
+}
+
+body {
+  font: 13px/1.4 var(--font);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- Carte (verre dépoli) */
+
+.card {
+  position: absolute;
+  inset: var(--inset);
+  border-radius: var(--radius);
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+}
+
+/* Fond d'écran flouté, aligné sur le vrai fond d'écran (position fournie par l'hôte). */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: var(--app-backdrop-image, none);
+  background-size: var(--app-backdrop-size, cover);
+  background-position: var(--app-backdrop-position, center);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  filter: saturate(1.3);
+}
+
+/* Teinte (opacité réglable) et liseré. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tint) calc(var(--opacity) * 100%), transparent);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+html[data-app-blur="false"] .card::before { display: none; }
+
+/* Réglage « Ombre » (Apparence) désactivé. */
+html[data-app-shadow="false"] .card { box-shadow: none; }
+
+/* En mode édition, le cadre de l'hôte gère la souris : la carte ne réagit plus. */
+html[data-app-edit="true"] .card { pointer-events: none; }
+
+/* ---------------------------------------------------------------- Typographie */
+
+.header { display: flex; align-items: center; gap: 6px; min-height: 26px; margin: -2px -4px 8px 0; }
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+.small { font-size: 11.5px; }
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; align-items: center; gap: 8px; }
+.col { display: flex; flex-direction: column; gap: 6px; }
+.hidden { display: none !important; }
+
+/* ---------------------------------------------------------------- Contrôles */
+
+button { font: inherit; color: inherit; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: var(--fill-strong);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, transform .1s, filter .15s;
+}
+.btn:hover { background: var(--hover); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.btn.primary { background: var(--accent); color: var(--accent-text); }
+.btn.primary:hover { filter: brightness(1.08) saturate(1.05); }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: var(--fill-strong); }
+.btn.danger { color: var(--danger); }
+.btn svg { width: 15px; height: 15px; }
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .15s, color .15s, transform .1s;
+}
+.icon-btn:hover { background: var(--fill-strong); color: var(--text); }
+.icon-btn:active { transform: scale(.92); }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn.big { width: 40px; height: 40px; border-radius: 50%; }
+.icon-btn.big svg { width: 20px; height: 20px; }
+.icon-btn.solid { background: var(--accent); color: var(--accent-text); }
+.icon-btn.solid:hover { filter: brightness(1.08); background: var(--accent); color: var(--accent-text); }
+
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--fill); }
+.seg button {
+  border: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--fill-strong); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+
+.field {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  transition: border-color .15s, background .15s;
+}
+.field:focus { border-color: var(--accent); background: var(--fill-strong); }
+.field::placeholder { color: var(--muted); opacity: .85; }
+select.field { appearance: none; cursor: pointer; }
+select.field option { background: #1c1e27; color: #f3f4f8; }
+
+.check {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid var(--muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.check:hover { border-color: var(--accent); }
+.check:checked { background: var(--accent); border-color: var(--accent); }
+.check:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: 2px solid var(--accent-text);
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.toggle { appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: var(--fill-strong); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .18s, background .18s; }
+.toggle:checked { background: var(--accent); }
+.toggle:checked::after { transform: translateX(14px); background: var(--accent-text); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.bar { height: 6px; border-radius: 3px; background: var(--fill-strong); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .5s ease; }
+
+.scroll { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--fill-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--hover); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------------------------------------------------------------- Panneau de réglages interne */
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tint) 94%, transparent);
+  transform: translateY(102%);
+  transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+}
+.sheet.open { transform: none; }
+.sheet-header { display: flex; align-items: center; gap: 8px; margin: -2px -4px 2px 0; }
+.sheet-header h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+.sheet label.opt { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+
+/* ---------------------------------------------------------------- États */
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty svg { width: 28px; height: 28px; opacity: .8; }
+.empty strong { color: var(--text); font-weight: 600; }
+
+.fade-in { animation: fade-in .3s ease-out both; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

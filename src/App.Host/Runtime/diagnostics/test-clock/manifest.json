@@ -1,0 +1,11 @@
+{
+  "id": "haayaa.diagnostics.test-clock",
+  "name": "Horloge de test",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Horloge de diagnostic affichée sur chaque écran par « Haayaa.exe --test-clock » (vérification de l'accrochage au bureau).",
+  "entry": "index.html",
+  "defaultSize": { "width": 360, "height": 200 },
+  "resizable": true,
+  "permissions": []
+}

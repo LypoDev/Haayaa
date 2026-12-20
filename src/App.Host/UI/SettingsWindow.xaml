@@ -1,0 +1,395 @@
+<Window x:Class="Haayaa.Host.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Haayaa.Host.UI"
+        Title="Réglages" Width="980" Height="700" MinWidth="780" MinHeight="520"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style TargetType="ui:SettingRow">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ui:SettingRow">
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="16,12" MinHeight="64">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{TemplateBinding Glyph}" Style="{StaticResource IconText}" FontSize="18" Width="36"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,18,0">
+                                    <TextBlock Text="{TemplateBinding Title}" FontSize="13.5" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="Desc" Text="{TemplateBinding Description}" Style="{StaticResource MutedText}"
+                                               TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <ContentPresenter Grid.Column="2" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Description" Value="{x:Null}">
+                                <Setter TargetName="Desc" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource TitleText}">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+        <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionText}">
+            <Setter Property="Margin" Value="2,18,0,8" />
+        </Style>
+        <Style x:Key="Swatch" TargetType="RadioButton">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Ellipse x:Name="Ring" Stroke="{DynamicResource TextBrush}" StrokeThickness="0" />
+                            <Ellipse Margin="4" Fill="{TemplateBinding Background}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="StrokeThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="StrokeThickness" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Navigation -->
+        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,18,12,12">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,18">
+                    <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentBrush}">
+                        <TextBlock Text="&#xF246;" Style="{StaticResource IconText}" FontSize="16" Foreground="{DynamicResource AccentTextBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="AppNameText" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="Bureau vivant" Style="{StaticResource MutedText}" FontSize="11.5" />
+                    </StackPanel>
+                </StackPanel>
+                <ListBox x:Name="Nav" Style="{StaticResource NavList}" SelectionChanged="OnNavChanged">
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="General">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Général" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="Appearance">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE790;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Apparence" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="Widgets">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Widgets" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="Edit">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Mode édition" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="Dock">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE75B;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Dock" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="About">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="À propos" /></StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="ContentScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,26,36,30" MaxWidth="860" HorizontalAlignment="Stretch">
+
+                <!-- ============================== Général -->
+                <StackPanel x:Name="GeneralPage">
+                    <TextBlock Text="Général" Style="{StaticResource PageTitle}" />
+                    <ui:SettingRow Glyph="&#xE7E8;" Title="Démarrer avec Windows" Description="Lance l'application à l'ouverture de session.">
+                        <CheckBox x:Name="StartupToggle" Style="{StaticResource ToggleSwitch}" Click="OnStartupChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE8A1;" Title="Position des widgets"
+                                   Description="Derrière les icônes : les icônes restent prioritaires et les widgets s'activent au survol. Au-dessus : les widgets masquent les icônes qu'ils recouvrent.">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="LayerBehind" Style="{StaticResource SegmentRadio}" GroupName="Layer" Content="Derrière les icônes" Click="OnLayerChanged" />
+                            <RadioButton x:Name="LayerAbove" Style="{StaticResource SegmentRadio}" GroupName="Layer" Content="Au-dessus" Click="OnLayerChanged" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xEC4A;" Title="Économie de mémoire des widgets"
+                                   Description="Les widgets réduisent leurs caches : moins de mémoire, redessin parfois un peu plus lent.">
+                        <CheckBox x:Name="MemorySaverToggle" Style="{StaticResource ToggleSwitch}" Click="OnMemorySaverChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xEC7A;" Title="Mode développeur"
+                                   Description="Outils de développement (F12, Inspecter) dans les widgets, journal détaillé.">
+                        <CheckBox x:Name="DevToggle" Style="{StaticResource ToggleSwitch}" Click="OnDevChanged" />
+                    </ui:SettingRow>
+                    <TextBlock Text="Données" Style="{StaticResource GroupTitle}" />
+                    <ui:SettingRow Glyph="&#xE8B7;" Title="Dossier de l'application" x:Name="DataRow">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Ouvrir" Click="OnOpenData" />
+                            <Button Content="Journaux" Click="OnOpenLogs" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                </StackPanel>
+
+                <!-- ============================== Apparence -->
+                <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
+                    <TextBlock Text="Apparence" Style="{StaticResource PageTitle}" />
+                    <ui:SettingRow Glyph="&#xE793;" Title="Thème" Description="Clair, sombre, ou celui de Windows.">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="ThemeSystem" Style="{StaticResource SegmentRadio}" GroupName="Theme" Content="Système" Click="OnThemeChanged" />
+                            <RadioButton x:Name="ThemeDark" Style="{StaticResource SegmentRadio}" GroupName="Theme" Content="Sombre" Click="OnThemeChanged" />
+                            <RadioButton x:Name="ThemeLight" Style="{StaticResource SegmentRadio}" GroupName="Theme" Content="Clair" Click="OnThemeChanged" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE771;" Title="Couleur d'accent" Description="« Auto » suit la couleur de Windows (ou celle du fond d'écran si l'option ci-dessous est active).">
+                        <WrapPanel x:Name="AccentPanel" MaxWidth="380" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xEB9F;" Title="Couleurs du fond d'écran"
+                                   Description="Extrait une palette du fond d'écran actuel pour teinter les widgets (les widgets disposant de « theme.read » peuvent la lire).">
+                        <StackPanel Orientation="Horizontal">
+                            <ItemsControl x:Name="PalettePreview" VerticalAlignment="Center" Margin="0,0,14,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="18" Height="18" CornerRadius="9" Margin="0,0,4,0" Background="{Binding}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <CheckBox x:Name="WallpaperColorsToggle" Style="{StaticResource ToggleSwitch}" Click="OnWallpaperColorsChanged" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE81E;" Title="Effet de verre" Description="Fond d'écran flouté derrière les cartes des widgets.">
+                        <CheckBox x:Name="BlurToggle" Style="{StaticResource ToggleSwitch}" Click="OnBlurChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xEA61;" Title="Ombre" Description="Ombre douce sous les widgets, qui suit leurs coins arrondis.">
+                        <CheckBox x:Name="ShadowToggle" Style="{StaticResource ToggleSwitch}" Click="OnShadowChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xEF20;" Title="Opacité des cartes">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="OpacitySlider" Width="220" Minimum="0.2" Maximum="1" SmallChange="0.02" LargeChange="0.1"
+                                    ValueChanged="OnOpacityChanged" VerticalAlignment="Center" />
+                            <TextBlock x:Name="OpacityText" Width="46" TextAlignment="Right" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE7FB;" Title="Arrondi des coins">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="RadiusSlider" Width="220" Minimum="0" Maximum="32" SmallChange="1" LargeChange="4"
+                                    IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OnRadiusChanged" VerticalAlignment="Center" />
+                            <TextBlock x:Name="RadiusText" Width="46" TextAlignment="Right" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                </StackPanel>
+
+                <!-- ============================== Widgets -->
+                <StackPanel x:Name="WidgetsPage" Visibility="Collapsed">
+                    <Grid Margin="0,0,0,16">
+                        <TextBlock Text="Widgets" Style="{StaticResource PageTitle}" Margin="0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Click="OnOpenWidgetsFolder" Style="{StaticResource GhostButton}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" /><TextBlock Text="Dossier" Margin="8,0,0,0" /></StackPanel>
+                            </Button>
+                            <Button Click="OnInstallWidget" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" /><TextBlock Text="Installer un widget…" Margin="8,0,0,0" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border x:Name="OffscreenBanner" Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="Collapsed"
+                            BorderBrush="{DynamicResource WarningBrush}">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE7F4;" Style="{StaticResource IconText}" FontSize="18" Foreground="{DynamicResource WarningBrush}" />
+                                <TextBlock x:Name="OffscreenText" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+                            </StackPanel>
+                            <Button Content="Ramener sur l'écran principal" HorizontalAlignment="Right" Click="OnBringBack" />
+                        </Grid>
+                    </Border>
+
+                    <ItemsControl x:Name="WidgetList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="44" Height="44" CornerRadius="11" Background="{Binding TileBrush}" VerticalAlignment="Top">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" FontSize="19" Foreground="White"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="14,0,16,0">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" FontSize="11.5" />
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource BodyText}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding PermissionSummary}" Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                            <Button Content="Ajouter au bureau" Tag="{Binding}" Click="OnAddToDesktop" HorizontalAlignment="Stretch" />
+                                            <Button Content="Autorisations…" Tag="{Binding}" Click="OnEditPermissions" Margin="0,6,0,0"
+                                                    Visibility="{Binding PermissionsButtonVisibility}" HorizontalAlignment="Stretch" />
+                                            <Button Content="Désinstaller" Tag="{Binding}" Click="OnUninstall" Margin="0,6,0,0" Style="{StaticResource DangerButton}"
+                                                    Visibility="{Binding UninstallVisibility}" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel x:Name="LoadErrorsPanel" Visibility="Collapsed">
+                        <TextBlock Text="Widgets ignorés" Style="{StaticResource GroupTitle}" />
+                        <ItemsControl x:Name="LoadErrorsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,0,6" BorderBrush="{DynamicResource DangerBrush}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Key}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Value}" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- ============================== Édition -->
+                <StackPanel x:Name="EditPage" Visibility="Collapsed">
+                    <TextBlock Text="Mode édition" Style="{StaticResource PageTitle}" />
+                    <ui:SettingRow Glyph="&#xE765;" Title="Raccourci clavier"
+                                   Description="Cliquez dans le champ puis appuyez sur la combinaison voulue (Ctrl, Alt ou Win + une touche).">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="HotKeyBox" Width="190" IsReadOnly="True" IsReadOnlyCaretVisible="False" TextAlignment="Center"
+                                         PreviewKeyDown="OnHotKeyKeyDown" GotKeyboardFocus="OnHotKeyFocus" LostKeyboardFocus="OnHotKeyBlur"
+                                         FontWeight="SemiBold" Cursor="Hand" />
+                                <Button Content="Par défaut" Click="OnHotKeyReset" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock x:Name="HotKeyStatus" Style="{StaticResource MutedText}" FontSize="11.5" Margin="2,6,0,0" TextWrapping="Wrap" MaxWidth="300" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE80A;" Title="Grille magnétique" Description="Aligne les widgets sur une grille pendant le déplacement (Alt : placement libre).">
+                        <CheckBox x:Name="SnapToggle" Style="{StaticResource ToggleSwitch}" Click="OnSnapChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE8B9;" Title="Taille de la grille">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="GridSlider" Width="220" Minimum="8" Maximum="64" SmallChange="4" LargeChange="8" TickFrequency="4"
+                                    IsSnapToTickEnabled="True" ValueChanged="OnGridChanged" VerticalAlignment="Center" />
+                            <TextBlock x:Name="GridText" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE7B3;" Title="Afficher la grille" Description="Points de la grille visibles pendant l'édition.">
+                        <CheckBox x:Name="ShowGridToggle" Style="{StaticResource ToggleSwitch}" Click="OnShowGridChanged" />
+                    </ui:SettingRow>
+                    <Button Content="Passer en mode édition" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnEnterEdit" />
+                </StackPanel>
+
+                <!-- ============================== Dock -->
+                <StackPanel x:Name="DockPage" Visibility="Collapsed">
+                    <TextBlock Text="Dock" Style="{StaticResource PageTitle}" />
+                    <ui:SettingRow Glyph="&#xE75B;" Title="Activer le dock" Description="Applications épinglées et ouvertes, bouton Démarrer, réseau, son, applications en arrière-plan, horloge et notifications.">
+                        <CheckBox x:Name="DockToggle" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE7C4;" Title="Position">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="DockBottom" Style="{StaticResource SegmentRadio}" GroupName="DockPos" Content="Bas" Click="OnDockChanged" />
+                            <RadioButton x:Name="DockLeft" Style="{StaticResource SegmentRadio}" GroupName="DockPos" Content="Gauche" Click="OnDockChanged" />
+                            <RadioButton x:Name="DockRight" Style="{StaticResource SegmentRadio}" GroupName="DockPos" Content="Droite" Click="OnDockChanged" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE8A9;" Title="Masquer automatiquement" Description="Le dock se cache et réapparaît quand le pointeur touche le bord de l'écran.">
+                        <CheckBox x:Name="DockAutoHide" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE740;" Title="Masquer devant les fenêtres agrandies"
+                                   Description="Une fenêtre agrandie occupe tout l&apos;écran et le dock se cache ; il réapparaît quand le pointeur touche le bord de l&apos;écran.">
+                        <CheckBox x:Name="DockHideMaximized" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE7EF;" Title="Remplacer la barre des tâches"
+                                   Description="Masque la barre des tâches de Windows tant que le dock est actif : le dock prend sa place (zone de notification comprise). Elle est toujours rétablie à la fermeture de l&apos;application, ou avec «&#160;Haayaa --restore-taskbar&#160;».">
+                        <CheckBox x:Name="DockReplace" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xF0E2;" Title="Lanceur d'applications"
+                                   Description="Le bouton Démarrer ouvre le lanceur de Haayaa au centre de l'écran. Désactivé : menu Démarrer de Windows.">
+                        <CheckBox x:Name="DockLauncher" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE765;" Title="Touche Windows"
+                                   Description="La touche Windows (et Ctrl+Échap) ouvre aussi le lanceur de Haayaa. Désactivé : elle ouvre le menu Démarrer de Windows.">
+                        <CheckBox x:Name="DockWinKey" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE701;" Title="Réseau, son et batterie" Description="Indicateurs système dans le dock, avec leurs panneaux de réglage rapide.">
+                        <CheckBox x:Name="DockSystemIcons" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE70E;" Title="Applications en arrière-plan"
+                                   Description="Icônes de la zone de notification (Discord, Steam, OneDrive…) dans le dock quand il remplace la barre des tâches.">
+                        <CheckBox x:Name="DockTrayIcons" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE8B3;" Title="Taille des icônes">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="DockIconSlider" Width="220" Minimum="32" Maximum="72" TickFrequency="4" IsSnapToTickEnabled="True"
+                                    ValueChanged="OnDockIconChanged" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DockIconText" Width="50" TextAlignment="Right" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE71E;" Title="Effet de loupe" Description="Agrandit les icônes sous le pointeur (dock en bas).">
+                        <CheckBox x:Name="DockMagnify" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE823;" Title="Afficher l'horloge">
+                        <CheckBox x:Name="DockClock" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE737;" Title="Afficher les applications ouvertes">
+                        <CheckBox x:Name="DockRunning" Style="{StaticResource ToggleSwitch}" Click="OnDockChanged" />
+                    </ui:SettingRow>
+                </StackPanel>
+
+                <!-- ============================== À propos -->
+                <StackPanel x:Name="AboutPage" Visibility="Collapsed">
+                    <TextBlock Text="À propos" Style="{StaticResource PageTitle}" />
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource AccentBrush}">
+                                <TextBlock Text="&#xF246;" Style="{StaticResource IconText}" FontSize="28" Foreground="{DynamicResource AccentTextBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutName" Style="{StaticResource TitleText}" />
+                                <TextBlock x:Name="AboutVersion" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="Widgets interactifs sur le fond d'écran, derrière les fenêtres." Style="{StaticResource BodyText}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Système" Style="{StaticResource GroupTitle}" />
+                    <Border Style="{StaticResource Card}">
+                        <TextBlock x:Name="AboutDetails" Style="{StaticResource BodyText}" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                                   TextWrapping="Wrap" LineHeight="20" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

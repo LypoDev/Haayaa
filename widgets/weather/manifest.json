@@ -1,0 +1,14 @@
+{
+  "id": "haayaa.weather",
+  "name": "Météo",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Conditions actuelles et prévisions sur 5 jours (Open-Meteo, sans clé). Ville au choix.",
+  "category": "Météo",
+  "defaultSize": { "width": 368, "height": 240 },
+  "minSize": { "width": 220, "height": 150 },
+  "maxSize": { "width": 900, "height": 720 },
+  "resizable": true,
+  "permissions": ["network", "storage", "theme.read"],
+  "networkHosts": ["api.open-meteo.com", "geocoding-api.open-meteo.com"]
+}

@@ -1,0 +1,9 @@
+# Fins de ligne normalisées : LF dans le dépôt, celles de Windows pour les scripts et la solution.
+* text=auto
+*.sln text eol=crlf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ico binary
+*.png binary
+*.jpg binary

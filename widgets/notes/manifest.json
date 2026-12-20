@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.notes",
+  "name": "Note rapide",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Un pense-bête toujours à portée de main, enregistré automatiquement. Ajoutez-en autant que nécessaire.",
+  "category": "Productivité",
+  "defaultSize": { "width": 320, "height": 288 },
+  "minSize": { "width": 180, "height": 140 },
+  "maxSize": { "width": 1200, "height": 1200 },
+  "resizable": true,
+  "permissions": ["storage", "theme.read"]
+}

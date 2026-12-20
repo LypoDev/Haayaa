@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Couche « Core » : modèles, persistance, widgets, permissions. Aucune dépendance Win32. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Haayaa.Core</RootNamespace>
+    <AssemblyName>Haayaa.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Core.Tests" />
+  </ItemGroup>
+
+</Project>

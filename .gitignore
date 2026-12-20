@@ -1,0 +1,16 @@
+# Sorties de compilation et de publication
+bin/
+obj/
+artifacts/
+publish/
+Releases/
+TestResults/
+*.binlog
+*.log
+
+# Réglages personnels des éditeurs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

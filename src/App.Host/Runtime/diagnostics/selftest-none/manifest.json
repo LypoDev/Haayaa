@@ -1,0 +1,9 @@
+{
+  "id": "haayaa.diagnostics.selftest-none",
+  "name": "Autotest (aucune permission)",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Widget de diagnostic : ne demande aucune permission.",
+  "defaultSize": { "width": 300, "height": 260 },
+  "permissions": []
+}

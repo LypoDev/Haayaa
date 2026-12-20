@@ -1,0 +1,32 @@
+.card { container-type: size; padding: 12px 14px; gap: 8px; }
+.tabs { display: flex; justify-content: center; }
+.tabs .seg { width: 100%; }
+.tabs .seg button { flex: 1; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dial { position: relative; flex: 1; min-height: 0; aspect-ratio: 1; max-width: 100%; display: grid; place-items: center; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial .track { fill: none; stroke: var(--fill-strong); stroke-width: 7; }
+.dial .progress { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .35s linear, stroke .3s; }
+.dial.break .progress { stroke: var(--success); }
+.dial .center { position: relative; text-align: center; }
+.big { font-size: clamp(22px, 13cqh, 54px); }
+.hint { font-size: 11.5px; margin-top: 4px; min-height: 15px; }
+.presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.presets button { border: 0; border-radius: 999px; padding: 3px 9px; background: var(--fill); color: var(--muted); font-size: 11.5px; cursor: pointer; }
+.presets button:hover { background: var(--fill-strong); color: var(--text); }
+.presets button.on { background: var(--accent); color: var(--accent-text); }
+.controls { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.sw-time { font-size: clamp(28px, 17cqh, 64px); margin-top: 6px; }
+.sw-time .cs { font-size: .5em; color: var(--muted); }
+.laps { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.lap { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 3px 8px; border-radius: 8px; font-variant-numeric: tabular-nums; font-size: 12px; }
+.lap:nth-child(odd) { background: var(--fill); }
+.lap .n { color: var(--muted); }
+.lap .total { color: var(--muted); }
+.lap.best .d { color: var(--success); }
+.lap.worst .d { color: var(--danger); }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-strong); }
+.dots i.done { background: var(--accent); }
+.dots i.current { box-shadow: 0 0 0 2px var(--accent); }
+@container (max-height: 270px) { .presets { display: none; } }

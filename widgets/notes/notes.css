@@ -1,0 +1,75 @@
+.card { padding: 10px 12px 12px 16px; gap: 4px; }
+/* Couleur de papier : mélangée à la teinte du thème pour rester lisible en clair comme en sombre. */
+.card[data-color]:not([data-color="none"])::after {
+  background:
+    linear-gradient(color-mix(in srgb, var(--paper) 30%, transparent), color-mix(in srgb, var(--paper) 18%, transparent)),
+    color-mix(in srgb, var(--tint) calc(var(--opacity) * 100%), transparent);
+}
+.card[data-color="yellow"] { --paper: #ffd84d; }
+.card[data-color="green"] { --paper: #5fd38d; }
+.card[data-color="blue"] { --paper: #5aa9ff; }
+.card[data-color="pink"] { --paper: #ff7eb6; }
+.card[data-color="purple"] { --paper: #b18cff; }
+.card[data-color="accent"] { --paper: var(--accent); }
+.header { margin: -2px -6px 0 0; }
+.note-title {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 600 14px var(--font-display);
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 6px;
+}
+.note-title:focus { background: var(--fill); }
+.note-title::placeholder { color: var(--muted); }
+.saved { transition: opacity .4s; white-space: nowrap; }
+.text {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 14px/1.55 var(--font);
+  padding: 2px 4px 0 0;
+  user-select: text;
+}
+.text::placeholder { color: var(--muted); }
+.card[data-size="s"] .text { font-size: 12.5px; }
+.card[data-size="l"] .text { font-size: 17px; line-height: 1.5; }
+.popover {
+  position: absolute;
+  top: 40px;
+  right: 10px;
+  z-index: 5;
+  padding: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tint) 96%, transparent);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fade-in .15s ease-out both;
+}
+.swatches { display: flex; gap: 6px; }
+.swatches button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+  transition: transform .1s;
+}
+.swatches button:hover { transform: scale(1.12); }
+.swatches button.on { box-shadow: 0 0 0 2px var(--tint), 0 0 0 4px var(--text); }
+.swatches button[data-color="none"] { background: var(--fill-strong); }
+.sizes .seg button[data-size="s"] { font-size: 11px; }
+.sizes .seg button[data-size="m"] { font-size: 13px; }
+.sizes .seg button[data-size="l"] { font-size: 16px; }

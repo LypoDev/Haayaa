@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note rapide</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="notes.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="header">
+    <input class="note-title" id="title" placeholder="Note" maxlength="60" spellcheck="false">
+    <span class="saved muted small" id="saved"></span>
+    <button class="icon-btn" id="palette-btn" title="Couleur et taille"><i data-icon="gear"></i></button>
+  </div>
+  <textarea class="text scroll" id="text" placeholder="Écrivez ici…" spellcheck="true"></textarea>
+  <div class="popover hidden" id="popover">
+    <div class="swatches" id="swatches"></div>
+    <div class="row sizes">
+      <span class="grow small muted">Taille du texte</span>
+      <div class="seg" id="sizes">
+        <button data-size="s">A</button>
+        <button data-size="m">A</button>
+        <button data-size="l">A</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="notes.js"></script>
+</body>
+</html>

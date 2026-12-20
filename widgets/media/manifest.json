@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.media",
+  "name": "Lecteur média",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Le titre en cours (Spotify, navigateur, Lecteur multimédia…) et ses commandes.",
+  "category": "Média",
+  "defaultSize": { "width": 368, "height": 152 },
+  "minSize": { "width": 240, "height": 112 },
+  "maxSize": { "width": 900, "height": 600 },
+  "resizable": true,
+  "permissions": ["media", "theme.read"]
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Moniteur système</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="monitor.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="header">
+    <span class="title">Système</span>
+    <span class="chip hidden" id="battery" title="Batterie"></span>
+  </div>
+  <div class="tiles" id="tiles">
+    <section class="tile" id="t-cpu">
+      <div class="tile-body">
+      <div class="label">Processeur</div>
+      <div class="value display"><span class="v">—</span></div>
+      <div class="sub muted"></div>
+      <div class="cores"></div>
+      </div>
+      <canvas class="spark"></canvas>
+    </section>
+    <section class="tile" id="t-mem">
+      <div class="tile-body">
+      <div class="label">Mémoire</div>
+      <div class="value display"><span class="v">—</span></div>
+      <div class="sub muted"></div>
+      </div>
+      <canvas class="spark"></canvas>
+    </section>
+    <section class="tile" id="t-gpu">
+      <div class="tile-body">
+      <div class="label">Carte graphique</div>
+      <div class="value display"><span class="v">—</span></div>
+      <div class="sub muted"></div>
+      </div>
+      <canvas class="spark"></canvas>
+    </section>
+    <section class="tile" id="t-disk">
+      <div class="tile-body">
+      <div class="label">Disque</div>
+      <div class="value display"><span class="v">—</span></div>
+      <div class="sub muted"></div>
+      </div>
+      <canvas class="spark"></canvas>
+    </section>
+    <section class="tile wide" id="t-net">
+      <div class="tile-body">
+      <div class="label">Réseau</div>
+      <div class="net">
+        <div><span class="arrow down">↓</span><span class="v display" id="net-down">—</span></div>
+        <div><span class="arrow up">↑</span><span class="v display" id="net-up">—</span></div>
+      </div>
+      </div>
+      <canvas class="spark"></canvas>
+    </section>
+  </div>
+  <div class="volumes" id="volumes"></div>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="monitor.js"></script>
+</body>
+</html>

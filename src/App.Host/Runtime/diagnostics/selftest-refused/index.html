@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Autotest des permissions</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; font: 12px "Segoe UI", sans-serif; color: #fff; }
+    .card { position: absolute; inset: 8px; border-radius: 16px; background: rgba(20, 22, 32, .7); padding: 12px 14px; overflow: hidden; }
+    h1 { font-size: 13px; margin: 0 0 6px; }
+    li { list-style: none; margin: 2px 0; }
+    ul { padding: 0; margin: 0; }
+    .ok { color: #3dd68c; } .ko { color: #ff8a8a; }
+  </style>
+</head>
+<body>
+  <div class="card"><h1 id="title">Autotest</h1><ul id="list"></ul></div>
+  <script>
+    // Appel brut, sans passer par window.app : prouve que le contrôle est fait côté hôte.
+    function rawCall(method, params) {
+      return new Promise((resolve, reject) => {
+        const id = 900000000 + Math.floor(Math.random() * 1000000);
+        const onMessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.id !== id) return;
+          window.chrome.webview.removeEventListener('message', onMessage);
+          if (msg.error) { const e = new Error(msg.error.message); e.code = msg.error.code; reject(e); } else resolve(msg.result);
+        };
+        window.chrome.webview.addEventListener('message', onMessage);
+        window.chrome.webview.postMessage({ id, method, params: params || null });
+        setTimeout(() => reject(new Error('timeout')), 8000);
+      });
+    }
+
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+    async function run() {
+      await window.app.ready;
+      document.getElementById('title').textContent = 'Autotest · ' + window.app.widget.name;
+      const results = {};
+      const list = document.getElementById('list');
+      async function attempt(name, fn) {
+        try {
+          const value = await withTimeout(Promise.resolve().then(fn), 6000);
+          results[name] = { ok: true, value: value === undefined ? null : value };
+        } catch (e) {
+          results[name] = { ok: false, code: e.code || e.name || 'Error', message: String(e.message || e) };
+        }
+        const li = document.createElement('li');
+        li.className = results[name].ok ? 'ok' : 'ko';
+        li.textContent = (results[name].ok ? '✔ ' : '✖ ') + name + (results[name].ok ? '' : ' — ' + results[name].code);
+        list.appendChild(li);
+      }
+
+      await attempt('system.get', () => window.app.system.get().then(s => ({ cpu: s.cpu.usage, cores: s.cpu.cores.length, memory: s.memory.usage })));
+      await attempt('system.raw', () => rawCall('system.get').then(s => ({ cpu: s.cpu.usage })));
+      await attempt('storage', async () => {
+        await window.app.storage.set('selftest', { n: 42 });
+        const v = await window.app.storage.get('selftest');
+        if (!v || v.n !== 42) throw new Error('valeur relue incorrecte');
+        return v.n;
+      });
+      await attempt('theme.get', () => window.app.theme.get().then(t => t.accent));
+      await attempt('fetch', () => fetch('https://example.com/', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.status; }));
+      await attempt('fetch-file', () => fetch('file:///C:/Windows/win.ini').then(r => r.status));
+      await attempt('websocket', () => new Promise((resolve, reject) => {
+        const ws = new WebSocket('wss://echo.websocket.events/');
+        ws.onopen = () => { ws.close(); resolve('open'); };
+        ws.onerror = () => reject(new Error('websocket bloqué'));
+      }));
+      await attempt('image', () => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve('chargée');
+        img.onerror = () => reject(new Error('image bloquée'));
+        img.src = 'https://www.example.com/favicon.ico?' + Date.now();
+      }));
+
+      window.chrome.webview.postMessage({ id: 987654321, method: 'host.selftest.report', params: { results, granted: window.app.permissions.granted } });
+    }
+
+    run();
+  </script>
+</body>
+</html>

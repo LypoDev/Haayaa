@@ -1,0 +1,13 @@
+{
+  "id": "haayaa.todo",
+  "name": "Tâches",
+  "version": "1.0.0",
+  "author": "Haayaa",
+  "description": "Une liste de tâches simple, enregistrée sur cet ordinateur.",
+  "category": "Productivité",
+  "defaultSize": { "width": 320, "height": 368 },
+  "minSize": { "width": 220, "height": 200 },
+  "maxSize": { "width": 800, "height": 1200 },
+  "resizable": true,
+  "permissions": ["storage", "theme.read"]
+}

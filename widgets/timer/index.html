@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Minuteur</title>
+<link rel="stylesheet" href="https://app.haayaa.example/sdk/widget.css">
+<link rel="stylesheet" href="timer.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="tabs">
+    <div class="seg" id="tabs">
+      <button data-tab="timer">Minuteur</button>
+      <button data-tab="stopwatch">Chrono</button>
+      <button data-tab="pomodoro">Pomodoro</button>
+    </div>
+  </div>
+
+  <!-- Minuteur -->
+  <section class="view" id="v-timer">
+    <div class="dial" id="timer-dial" title="Molette : ajuster la durée">
+      <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="progress" id="timer-ring" cx="60" cy="60" r="52"/></svg>
+      <div class="center"><div class="big display" id="timer-time">05:00</div><div class="hint muted" id="timer-hint"></div></div>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="controls">
+      <button class="icon-btn" id="timer-reset" title="Réinitialiser"><i data-icon="reset"></i></button>
+      <button class="icon-btn big solid" id="timer-toggle" title="Démarrer"><i data-icon="play"></i></button>
+      <button class="icon-btn" id="timer-plus" title="Ajouter une minute"><i data-icon="plus"></i></button>
+    </div>
+  </section>
+
+  <!-- Chronomètre -->
+  <section class="view hidden" id="v-stopwatch">
+    <div class="sw-time display" id="sw-time">00:00<span class="cs">,00</span></div>
+    <div class="laps scroll" id="laps"></div>
+    <div class="controls">
+      <button class="icon-btn" id="sw-reset" title="Réinitialiser"><i data-icon="reset"></i></button>
+      <button class="icon-btn big solid" id="sw-toggle" title="Démarrer"><i data-icon="play"></i></button>
+      <button class="icon-btn" id="sw-lap" title="Tour"><i data-icon="flag"></i></button>
+    </div>
+  </section>
+
+  <!-- Pomodoro -->
+  <section class="view hidden" id="v-pomodoro">
+    <div class="dial">
+      <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="progress" id="pomo-ring" cx="60" cy="60" r="52"/></svg>
+      <div class="center"><div class="big display" id="pomo-time">25:00</div><div class="hint" id="pomo-phase">Concentration</div></div>
+    </div>
+    <div class="dots" id="pomo-dots"></div>
+    <div class="controls">
+      <button class="icon-btn" id="pomo-reset" title="Recommencer"><i data-icon="reset"></i></button>
+      <button class="icon-btn big solid" id="pomo-toggle" title="Démarrer"><i data-icon="play"></i></button>
+      <button class="icon-btn" id="pomo-skip" title="Passer à l'étape suivante"><i data-icon="next"></i></button>
+    </div>
+  </section>
+</div>
+<script src="https://app.haayaa.example/sdk/widget.js"></script>
+<script src="timer.js"></script>
+</body>
+</html>

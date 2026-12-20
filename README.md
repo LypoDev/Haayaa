@@ -1,70 +1,180 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="112" alt="Logo de Haayaa">
+
 # Haayaa
 
-Bureau vivant pour Windows 10 et 11 : des widgets interactifs affichés **sur le fond d'écran, derrière les
-fenêtres**, et un **dock qui remplace la barre des tâches** (lanceur d'applications au centre de l'écran, réseau, son,
-batterie, applications en arrière-plan).
+**Un bureau vivant pour Windows.**
 
-- 8 widgets intégrés : horloge, moniteur système, calendrier, minuteur/chronomètre/Pomodoro, tâches, météo, notes,
-  lecteur multimédia.
-- Widgets en HTML/CSS/JS, chacun dans son propre WebView2 isolé, avec des permissions accordées une par une.
-- Mode édition (Ctrl+Alt+E), grille magnétique, disposition enregistrée par écran, multi-écran et DPI par écran.
-- La touche Windows ouvre le lanceur de Haayaa (désactivable).
+Des widgets interactifs posés sur le fond d'écran, un dock à la place de la barre des tâches
+et un lanceur d'applications au centre de l'écran.
+
+[![Version](https://img.shields.io/github/v/release/LypoDev/Haayaa?label=version&color=7c3aed)](https://github.com/LypoDev/Haayaa/releases/latest)
+[![CI](https://github.com/LypoDev/Haayaa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LypoDev/Haayaa/actions/workflows/ci.yml)
+[![Licence MIT](https://img.shields.io/github/license/LypoDev/Haayaa?label=licence&color=22c55e)](LICENSE)
+![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
+![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
+
+<br>
+
+[![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20Windows-7c3aed?style=for-the-badge)](https://github.com/LypoDev/Haayaa/releases/latest/download/HaayaaApp-win-Setup.exe)
+
+Gratuit et open source · Windows 10 et 11 (64 bits) · Mises à jour automatiques ·
+[Version portable](https://github.com/LypoDev/Haayaa/releases/latest/download/HaayaaApp-win-Portable.zip)
+
+<br>
+
+<img src="docs/images/apercu.png" alt="Le lanceur d'applications de Haayaa et le panneau « Ajouter un widget »" width="100%">
+
+</div>
+
+## Fonctionnalités
+
+### Des widgets sur le fond d'écran
+
+- **Huit widgets intégrés**, à disposer librement sur chacun de vos écrans.
+- **Toujours à leur place** : derrière les icônes du bureau (ou au-dessus, au choix), jamais devant vos fenêtres. Ils
+  restent visibles après « Afficher le bureau » (Win+D) et gardent leur position exacte sur chaque écran, même avec
+  des échelles différentes.
+- **Mode édition** (Ctrl+Alt+E) : déplacez, redimensionnez, ajoutez ou supprimez des widgets, alignés sur une grille
+  magnétique. La disposition est enregistrée écran par écran.
+- **Interactifs** : cochez une tâche, lancez un minuteur ou mettez la musique en pause, directement sur le bureau.
+
+| Widget | Ce qu'il affiche |
+|---|---|
+| Horloge | L'heure en grand, analogique ou numérique, avec d'autres fuseaux horaires à côté |
+| Météo | Conditions actuelles et prévisions sur 5 jours, pour la ville de votre choix |
+| Calendrier | Le mois en cours, avec les numéros de semaine et les jours fériés français |
+| Moniteur système | Processeur, mémoire, carte graphique, disques et réseau en temps réel, avec mini-graphiques |
+| Minuteur | Minuteur, chronomètre avec tours et Pomodoro, avec une notification à la fin |
+| Tâches | Une liste de tâches à cocher, à filtrer et à réordonner par glisser-déposer |
+| Note rapide | Des pense-bêtes enregistrés automatiquement, autant que nécessaire |
+| Lecteur média | Le titre en cours (Spotify, navigateur…), sa pochette et ses commandes |
+
+### Un dock à la place de la barre des tâches
+
+- **Tout l'essentiel** : applications épinglées et ouvertes, horloge et notifications, réseau, son, batterie et
+  applications en arrière-plan, avec leurs panneaux de réglage rapide.
+- **Un lanceur d'applications** au centre de l'écran : un accueil organisé en groupes, toutes vos applications et une
+  recherche instantanée. La touche Windows l'ouvre directement.
+- **Discret** : en bas, à gauche ou à droite de l'écran, il se cache devant les fenêtres agrandies et peut se masquer
+  automatiquement.
+- **Réversible** : la barre des tâches de Windows revient dès que Haayaa se ferme, même s'il est arrêté brutalement.
+
+### À votre image
+
+Thème clair ou sombre (ou celui de Windows), couleur d'accent, effet de verre, ombre, opacité et arrondi des cartes, et
+même des couleurs tirées de votre fond d'écran.
+
+### Sûr et léger
+
+- **Chaque widget est isolé** dans sa propre vue web, avec des autorisations que vous accordez une par une. Sans
+  autorisation, un widget n'a accès ni à Internet, ni à vos fichiers.
+- **Aucune télémétrie, aucun compte.**
+- **Léger** : environ 0,05 % du processeur au repos, et environ 210 Mo de mémoire vive avec cinq widgets, le dock et
+  le lanceur.
+
+### Extensible
+
+Un widget, c'est une petite page HTML, CSS et JavaScript. [Créez le vôtre](docs/guide-widgets.md), puis installez-le
+depuis son dossier ou une archive `.zip`.
+
+## Captures d'écran
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/reglages-apparence.png" alt="Réglages d'apparence de Haayaa"></td>
+    <td width="50%"><img src="docs/images/reglages-dock.png" alt="Réglages du dock de Haayaa"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Apparence</b> : thème, couleur d'accent, effet de verre</td>
+    <td align="center"><b>Dock</b> : barre des tâches, lanceur, touche Windows</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/reglages-widgets.png" alt="Liste des widgets installés et de leurs autorisations"></td>
+    <td width="50%"><img src="docs/images/reglages-mode-edition.png" alt="Réglages du mode édition de Haayaa"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Widgets</b> : les autorisations de chacun</td>
+    <td align="center"><b>Mode édition</b> : raccourci et grille magnétique</td>
+  </tr>
+</table>
 
 ## Installation
 
-1. Téléchargez **`HaayaaApp-win-Setup.exe`** depuis la
-   [dernière version publiée](https://github.com/LypoDev/Haayaa/releases/latest).
-2. Lancez-le : Haayaa s'installe pour votre compte, sans droits administrateur (dans `%LocalAppData%\HaayaaApp`),
-   ajoute ses raccourcis (Bureau et menu Démarrer) puis démarre.
+1. Téléchargez
+   **[HaayaaApp-win-Setup.exe](https://github.com/LypoDev/Haayaa/releases/latest/download/HaayaaApp-win-Setup.exe)**.
+2. Lancez-le : Haayaa s'installe pour votre compte, sans droits administrateur, puis démarre.
 
-**Avertissement SmartScreen** : Haayaa n'est pas signé numériquement, Windows peut donc afficher « Windows a protégé
-votre ordinateur » au lancement de l'installateur. Cliquez sur **Informations complémentaires** puis **Exécuter quand
-même**. L'installateur est construit par GitHub Actions à partir de ce dépôt (voir l'onglet *Actions*).
+> [!NOTE]
+> Haayaa n'est pas encore signé numériquement : au premier lancement, Windows peut afficher « Windows a protégé votre
+> ordinateur ». Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. L'installateur est
+> construit par GitHub Actions à partir de ce dépôt.
 
-Version portable : `HaayaaApp-win-Portable.zip`, à extraire dans un dossier de votre choix, puis lancer `Haayaa.exe`.
+Vous préférez ne rien installer ? Téléchargez la
+[version portable](https://github.com/LypoDev/Haayaa/releases/latest/download/HaayaaApp-win-Portable.zip),
+extrayez-la où vous voulez et lancez `Haayaa.exe`.
 
-Configuration requise : Windows 10 (version 2004 ou plus récente) ou Windows 11, 64 bits. Rien d'autre à installer :
-.NET est inclus, et le runtime WebView2 (présent sur Windows 11) est installé par l'installateur s'il manque.
+**Configuration requise** : Windows 10 (version 2004 ou plus récente) ou Windows 11, en 64 bits. Rien d'autre à
+installer : .NET est inclus, et l'installateur ajoute le runtime WebView2 s'il manque (il est déjà présent sur
+Windows 11).
 
-## Premiers pas
+## Prise en main
 
-- Au premier lancement, six widgets sont disposés sur l'écran principal et le dock remplace la barre des tâches
-  (désactivable dans Réglages › Dock ; la barre de Windows revient dès que Haayaa se ferme).
-- Clic sur l'icône de Haayaa dans la zone de notification : réglages. Clic droit : menu.
-- **Ctrl+Alt+E** : mode édition, pour déplacer, redimensionner, ajouter ou supprimer des widgets.
+Au premier lancement, six widgets sont disposés sur l'écran principal et le dock remplace la barre des tâches.
+
+| Pour… | Faites… |
+|---|---|
+| Ouvrir les réglages | Cliquez sur l'icône de Haayaa dans la zone de notification (clic droit : menu) |
+| Ajouter, déplacer ou supprimer des widgets | Ctrl+Alt+E, pour passer en mode édition |
+| Ouvrir le lanceur d'applications | Touche Windows, ou bouton Démarrer du dock |
+| Retrouver la barre des tâches de Windows | Réglages › Dock › Remplacer la barre des tâches |
 
 ## Mises à jour
 
-Haayaa vérifie les nouvelles versions deux minutes après son démarrage puis toutes les 12 heures, les télécharge en
-arrière-plan et les installe au démarrage suivant. Dans Réglages › À propos : vérifier maintenant, installer tout de
-suite (« Redémarrer et installer »), ou désactiver la recherche automatique.
+Haayaa se met à jour tout seul : il cherche les nouvelles versions peu après son démarrage puis toutes les 12 heures,
+les télécharge en arrière-plan et les installe au démarrage suivant. Pour vérifier ou installer tout de suite, ou pour
+désactiver la recherche automatique : Réglages › À propos.
 
 ## Désinstallation
 
-Paramètres Windows › Applications › Applications installées › Haayaa › Désinstaller. Haayaa est fermé, la barre des
-tâches de Windows rétablie et le lancement avec Windows retiré. Vos réglages et vos widgets restent dans
+Paramètres de Windows › Applications › Applications installées › Haayaa › Désinstaller. Haayaa se ferme, la barre des
+tâches de Windows est rétablie et le lancement avec Windows est retiré. Vos réglages et vos widgets restent dans
 `%AppData%\Haayaa` (journaux et caches dans `%LocalAppData%\Haayaa`) : supprimez ces deux dossiers pour tout effacer.
 
 ## Vie privée
 
-Haayaa ne collecte aucune donnée et n'a pas de télémétrie. Il ne se connecte qu'à GitHub pour les mises à jour (liste
-des versions publiées et téléchargement, désactivable) et à Open-Meteo pour le widget Météo (coordonnées de la ville
-choisie). Un widget n'accède au réseau qu'avec une permission que vous accordez.
+Haayaa ne collecte aucune donnée : pas de télémétrie, pas de compte. Il ne se connecte qu'à GitHub, pour les mises à
+jour (désactivable), et à Open-Meteo, pour le widget Météo (la ville que vous choisissez). Un widget n'accède à
+Internet que si vous l'y autorisez.
 
-## Compiler depuis les sources
+## Bon à savoir
+
+- Le dock s'affiche sur l'écran principal uniquement.
+- Quand la fenêtre active appartient à une application lancée en administrateur, la touche Windows ouvre le menu
+  Démarrer de Windows : Windows ne transmet pas ses touches à un programme non élevé.
+- Haayaa est développé et testé sous Windows 11. Sous Windows 10, il est moins éprouvé : vos retours sont les
+  bienvenus.
+
+## Pour les développeurs
 
 Prérequis : [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0), Windows 10 ou 11 en 64 bits.
 
 ```powershell
+git clone https://github.com/LypoDev/Haayaa.git
+cd Haayaa
 dotnet build Haayaa.sln
 dotnet run --project src/App.Host
 ```
 
-Construire l'installateur (dans `artifacts\Releases`) : `./build/package.ps1`. Publier une version : envoyer une
-étiquette `vX.Y.Z` (voir [Publier une version](docs/README.md#publier-une-version)).
+- [Documentation technique](docs/README.md) : fonctionnement, options, dépannage
+- [Créer un widget](docs/guide-widgets.md) : manifeste, API, autorisations
+- [Publier une version](docs/README.md#publier-une-version) et [maintenance](docs/MAINTENANCE.md)
 
-Documentation : [docs/README.md](docs/README.md) · Créer un widget : [docs/guide-widgets.md](docs/guide-widgets.md) ·
-Maintenance : [docs/MAINTENANCE.md](docs/MAINTENANCE.md) · Composants tiers : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+## Contribuer
+
+Une idée, un bug ? [Ouvrez une issue](https://github.com/LypoDev/Haayaa/issues). Les pull requests sont les
+bienvenues : chaque proposition est compilée et testée automatiquement.
 
 ## Licence
 

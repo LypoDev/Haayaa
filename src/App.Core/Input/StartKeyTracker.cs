@@ -2,12 +2,14 @@ namespace Haayaa.Core.Input;
 
 /// <summary>Suite à donner à un événement clavier vu par le crochet bas niveau.</summary>
 /// <param name="Swallow">L'événement est retenu (ni Windows ni les applications ne le reçoivent).</param>
-/// <param name="InjectMask">
-/// Envoyer aussitôt une touche neutre (appui et relâchement) : la touche Windows n'est alors plus « seule » aux yeux de
-/// Windows, qui n'ouvrira pas son menu Démarrer à son relâchement. Les raccourcis Win+lettre restent intacts.
+/// <param name="ReplayMaskedRelease">
+/// Relâchement de la touche Windows retenu, puis rejoué juste après une touche neutre (appui et relâchement) : Windows
+/// voit « Windows, touche neutre, relâchement » et n'ouvre pas son menu Démarrer. La touche neutre doit précéder le
+/// relâchement : envoyée dès l'appui, elle est traitée avant la touche Windows encore en attente dans le crochet, qui
+/// reste alors « seule » et ouvre le menu de Windows en plus du lanceur.
 /// </param>
 /// <param name="OpenLauncher">Ouvrir (ou fermer) le lanceur, comme un clic sur le bouton Démarrer du dock.</param>
-public readonly record struct StartKeyDecision(bool Swallow, bool InjectMask, bool OpenLauncher)
+public readonly record struct StartKeyDecision(bool Swallow, bool ReplayMaskedRelease, bool OpenLauncher)
 {
     /// <summary>Événement transmis tel quel, sans action.</summary>
     public static StartKeyDecision Pass => default;
@@ -16,9 +18,10 @@ public readonly record struct StartKeyDecision(bool Swallow, bool InjectMask, bo
 /// <summary>
 /// Touche Windows pressée seule (et Ctrl+Échap) : ouvre le lanceur de Haayaa à la place du menu Démarrer de Windows.
 /// <list type="bullet">
-/// <item>Touche Windows : son appui est transmis normalement, suivi d'une touche neutre (<see cref="StartKeyDecision.InjectMask"/>)
-/// pour que Windows n'ouvre pas son menu. Si aucune autre touche n'a été pressée avant son relâchement (ni Ctrl, Maj
-/// ou Alt tenus), le lanceur s'ouvre. Win+E, Win+D, Win+Maj+S… gardent leur effet habituel.</item>
+/// <item>Touche Windows : son appui est transmis normalement. Si aucune autre touche n'a été pressée avant son
+/// relâchement (ni Ctrl, Maj ou Alt tenus), ce relâchement est rejoué derrière une touche neutre
+/// (<see cref="StartKeyDecision.ReplayMaskedRelease"/>) et le lanceur s'ouvre. Win+E, Win+D, Win+L, Win+Maj+S… gardent
+/// leur effet habituel : Windows voit la vraie combinaison.</item>
 /// <item>Ctrl+Échap (raccourci du menu Démarrer) : retenu et remplacé par l'ouverture du lanceur. Ctrl+Maj+Échap
 /// (Gestionnaire des tâches) n'est pas concerné.</item>
 /// </list>
@@ -61,7 +64,7 @@ public sealed class StartKeyTracker
                 {
                     if (held == HotKeyModifiers.Control)
                     {
-                        return new StartKeyDecision(Swallow: true, InjectMask: false, OpenLauncher: false); // répétition
+                        return new StartKeyDecision(Swallow: true, ReplayMaskedRelease: false, OpenLauncher: false); // répétition
                     }
 
                     _escapeHeld = false; // relâchement manqué : Échap redevient normale
@@ -70,13 +73,13 @@ public sealed class StartKeyTracker
                 if (_winKey == 0 && held == HotKeyModifiers.Control && !wasDown)
                 {
                     _escapeHeld = true;
-                    return new StartKeyDecision(Swallow: true, InjectMask: false, OpenLauncher: true);
+                    return new StartKeyDecision(Swallow: true, ReplayMaskedRelease: false, OpenLauncher: true);
                 }
             }
             else if (_escapeHeld)
             {
                 _escapeHeld = false;
-                return new StartKeyDecision(Swallow: true, InjectMask: false, OpenLauncher: false);
+                return new StartKeyDecision(Swallow: true, ReplayMaskedRelease: false, OpenLauncher: false);
             }
         }
 
@@ -98,13 +101,13 @@ public sealed class StartKeyTracker
 
         if (_winKey == virtualKey && wasDown)
         {
-            return StartKeyDecision.Pass; // répétition automatique : touche neutre déjà envoyée
+            return StartKeyDecision.Pass; // répétition automatique
         }
 
         // Nouvel appui (ou relâchement précédent manqué : la touche n'était plus enfoncée).
         _winKey = virtualKey;
         _alone = held == HotKeyModifiers.None;
-        return new StartKeyDecision(Swallow: false, InjectMask: true, OpenLauncher: false);
+        return StartKeyDecision.Pass;
     }
 
     private StartKeyDecision OnWinUp(int virtualKey)
@@ -114,10 +117,12 @@ public sealed class StartKeyTracker
             return StartKeyDecision.Pass;
         }
 
-        var open = _alone;
+        var alone = _alone;
         _winKey = 0;
         _alone = false;
-        return new StartKeyDecision(Swallow: false, InjectMask: false, OpenLauncher: open);
+        return alone
+            ? new StartKeyDecision(Swallow: true, ReplayMaskedRelease: true, OpenLauncher: true)
+            : StartKeyDecision.Pass;
     }
 
     /// <summary>Oublie l'état en cours (crochet réinstallé, session verrouillée…).</summary>

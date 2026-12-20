@@ -19,6 +19,9 @@ public sealed class MessageWindow : NativeWindow
     /// <summary>Message privé envoyé par une seconde instance pour réveiller la première.</summary>
     public static readonly uint WM_ACTIVATE_INSTANCE = User32.RegisterWindowMessage(AppInfo.Name + ".ActivateInstance");
 
+    /// <summary>Message privé demandant la fermeture normale de l'instance (envoyé par le programme de désinstallation).</summary>
+    public static readonly uint WM_QUIT_INSTANCE = User32.RegisterWindowMessage(AppInfo.Name + ".QuitInstance");
+
     public MessageWindow()
     {
         CreateHandle(ClassName, AppInfo.Name, Win32.WS_POPUP, Win32.WS_EX_TOOLWINDOW, 0, 0, 0, 0, IntPtr.Zero);
@@ -26,6 +29,7 @@ public sealed class MessageWindow : NativeWindow
         // Autorise ces messages même si l'application tourne avec un niveau d'intégrité supérieur à l'Explorateur.
         User32.ChangeWindowMessageFilterEx(Handle, WM_TASKBARCREATED, Win32.MSGFLT_ALLOW, IntPtr.Zero);
         User32.ChangeWindowMessageFilterEx(Handle, WM_ACTIVATE_INSTANCE, Win32.MSGFLT_ALLOW, IntPtr.Zero);
+        User32.ChangeWindowMessageFilterEx(Handle, WM_QUIT_INSTANCE, Win32.MSGFLT_ALLOW, IntPtr.Zero);
     }
 
     /// <summary>La barre des tâches a été recréée (explorer.exe redémarré, ou changement de DPI).</summary>
@@ -42,6 +46,9 @@ public sealed class MessageWindow : NativeWindow
 
     /// <summary>Une autre instance demande l'activation.</summary>
     public event Action? ActivationRequested;
+
+    /// <summary>Fermeture normale demandée (désinstallation en cours).</summary>
+    public event Action? QuitRequested;
 
     /// <summary>Le système reprend après une mise en veille.</summary>
     public event Action? ResumedFromSuspend;
@@ -76,6 +83,12 @@ public sealed class MessageWindow : NativeWindow
         if (msg == WM_ACTIVATE_INSTANCE && msg != 0)
         {
             ActivationRequested?.Invoke();
+            return IntPtr.Zero;
+        }
+
+        if (msg == WM_QUIT_INSTANCE && msg != 0)
+        {
+            QuitRequested?.Invoke();
             return IntPtr.Zero;
         }
 

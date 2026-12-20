@@ -2,7 +2,7 @@
 
   <!-- Couche « Native » : tout le code Win32 (WorkerW, AppBar, moniteurs, fenêtres, zone de notification). -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Haayaa.Native</RootNamespace>
     <AssemblyName>Haayaa.Native</AssemblyName>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

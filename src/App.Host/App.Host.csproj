@@ -3,18 +3,34 @@
   <!-- Application hôte WPF : icône de notification, fenêtres hôtes du bureau, réglages, dock. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <RootNamespace>Haayaa.Host</RootNamespace>
     <AssemblyName>Haayaa</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- Point d'entrée : Program.Main (processus auxiliaires traités avant WPF). -->
+    <StartupObject>Haayaa.Host.Program</StartupObject>
     <AssemblyTitle>Haayaa — bureau vivant</AssemblyTitle>
+    <!-- Autonome : le runtime .NET est livré avec l'application (rien à installer, même pour une version de développement). -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- Seules les ressources françaises des bibliothèques sont livrées (l'anglais est intégré). -->
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <!-- Installation, mises à jour et désinstallation (même version que l'outil vpk de dotnet-tools.json). -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- App.xaml n'est plus la définition d'application : Program.Main crée l'application lui-même. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,6 +52,8 @@
     <None Update="Runtime\**\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- Widgets intégrés (dossier /widgets à la racine du dépôt). -->
     <None Include="..\..\widgets\**\*" LinkBase="widgets" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Mentions des composants tiers, livrées avec l'application. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>

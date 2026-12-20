@@ -1,0 +1,108 @@
+# Maintenance
+
+Ce qu'il faut surveiller pour que Haayaa reste fiable, et les chantiers identifiés. Haayaa s'appuie sur des
+comportements de Windows que Microsoft ne documente pas ou ne garantit pas : une mise à jour de Windows peut les
+changer sans préavis.
+
+- [Après chaque mise à jour majeure de Windows](#après-chaque-mise-à-jour-majeure-de-windows)
+- [Tests](#tests)
+- [Fichiers à découper](#fichiers-à-découper)
+- [Versions et dépendances](#versions-et-dépendances)
+- [Signature de code](#signature-de-code)
+
+## Après chaque mise à jour majeure de Windows
+
+Mises à jour de fonctionnalités (24H2, 25H2…) et versions Insider : vérifier chaque mécanisme ci-dessous, de
+préférence sur une machine de test, avant de publier une version qui en dépend.
+
+| Mécanisme (non documenté ou fragile) | Code | À vérifier |
+|---|---|---|
+| Fenêtre `WorkerW` derrière les icônes du bureau, créée par le message `0x052C` envoyé à `Progman` ; sa place dans l'arbre des fenêtres a changé avec Windows 11 24H2 | `App.Native/Desktop/`, `App.Host/Desktop/` | Widgets visibles derrière les icônes au démarrage, après Win+D et après un redémarrage de l'Explorateur ; `Haayaa.exe --dump-desktop` |
+| Masquage de la barre des tâches (`Shell_TrayWnd`, `Shell_SecondaryTrayWnd`) et de son masquage automatique (`SHAppBarMessage`) | `App.Host/Dock/TaskbarReplacement.cs`, `App.Native/Shell/WindowsTaskbar.cs` | Barre de Windows invisible, fenêtres agrandies jusqu'au dock, barre rétablie à la fermeture, avec `--restore-taskbar` et après « Fin de tâche » (gardien) |
+| Relais de la zone de notification : Haayaa reçoit les messages `Shell_NotifyIcon` (`WM_COPYDATA`) puis les transmet à l'Explorateur | `App.Native/Shell/NotificationAreaHost.cs` | Toutes les icônes d'arrière-plan dans le dock (OneDrive, Discord, Steam…), clic gauche, clic droit, notifications |
+| Préférences d'affichage des icônes (`HKCU\Control Panel\NotifyIconSettings`, valeur `IsPromoted`) | `App.Native/Shell/KnownFolders.cs`, `App.Host/Dock/DockStatusArea.cs` | Une icône déplacée sous la flèche dans les Paramètres de Windows change de place dans le dock en moins de 10 s |
+| Touche Windows : crochet clavier bas niveau, touche de masquage `vkE8` rejouée au relâchement | `App.Native/Input/StartKeyHook.cs`, `App.Core/Input/StartKeyTracker.cs` | Win seule : seul le lanceur s'ouvre ; Win+E, Win+L, Win+D, Win+Maj+S fonctionnent toujours ; Ctrl+Échap |
+| Nom du réseau Wi-Fi (réservé aux applications autorisées à utiliser la localisation depuis 24H2), compteurs « GPU Engine » | `App.SystemInfo/` | Panneau Réseau du dock, moniteur système |
+
+Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[gardien]`.
+
+## Tests
+
+**Automatiques**
+
+- `dotnet test` : 265 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, touche
+  Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
+- `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
+- `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une
+  version à l'autre.
+
+Ces modes utilisent un dossier de données temporaire (jamais vos données) et ne remplacent pas la barre des tâches ;
+`--render-ui` n'accroche rien au bureau.
+
+**Manuels, avant chaque publication** : ce qui dépend d'une vraie saisie ou du vrai bureau n'est pas automatisé.
+
+- Touche Windows et Ctrl+Échap (voir le tableau ci-dessus).
+- Clic droit sur les icônes du dock, dont celle de Haayaa ; panneaux Réseau, Son et Batterie.
+- Glisser-déposer dans le lanceur (groupes, épingles) et dans le dock.
+- Une fenêtre agrandie ou en plein écran masque le dock, qui revient ensuite.
+- Redémarrage de l'Explorateur, veille puis reprise, ajout d'un écran ou changement d'échelle.
+- « Fin de tâche » sur Haayaa dans le Gestionnaire des tâches : la barre de Windows revient aussitôt (gardien).
+- Installation avec `HaayaaApp-win-Setup.exe`, mise à jour et désinstallation, sur une machine de test.
+
+Des tests d'interface automatisés (FlaUI, par exemple) sont possibles, mais ils prennent le clavier et la souris : à
+lancer sur une machine virtuelle dédiée, jamais sur un poste utilisé.
+
+**Endurance** : `tools/endurance.ps1` relève en lecture seule la mémoire, les handles et les objets GDI/USER de
+Haayaa et de ses moteurs WebView2 pendant plusieurs heures, puis résume leur évolution par heure. Une fuite se voit à
+une hausse régulière ; la mémoire varie normalement avec l'utilisation (lanceur, panneaux, widgets).
+
+```powershell
+./tools/endurance.ps1 -Hours 3 -Out endurance.csv
+```
+
+Mesures du 20/12/2026 (version .NET 8, utilisation normale, un relevé toutes les 3 minutes pendant une heure) :
+Haayaa.exe entre 71 et 126 Mo de mémoire vive privée (178 à 236 Mo de mémoire validée), 1 252 à 1 421 handles, 28 à
+43 threads, 74 à 83 objets GDI et 73 à 95 objets USER, sans hausse continue : les variations suivent l'utilisation
+(ouverture du lanceur et des panneaux). Mesures de référence au repos : [Consommation de
+ressources](README.md#consommation-de-ressources).
+
+## Fichiers à découper
+
+Trois fichiers dépassent 900 lignes. Ils mélangent plusieurs responsabilités et sont les plus risqués à modifier :
+
+| Fichier | Lignes | Découpage proposé |
+|---|---|---|
+| `src/App.Host/Dock/DockStatusArea.cs` | 1 412 | Icônes de notification, panneau Réseau, panneau Son, panneau Batterie, menu de l'icône de Haayaa |
+| `src/App.Host/Launcher/LauncherWindow.xaml.cs` | 1 146 | Accueil (groupes, épingles, glisser-déposer), liste alphabétique, recherche, tuiles |
+| `src/App.Host/Dock/DockController.cs` | 951 | Remplacement de la barre des tâches et masquage devant les fenêtres agrandies, applications épinglées et fenêtres ouvertes, messages de Windows |
+
+À surveiller ensuite : `AppHost.cs` (800 lignes), `DockWindow.xaml.cs` (793), `NotificationAreaHost.cs` (740).
+
+Méthode : d'abord des classes partielles par domaine (aucun changement de comportement, relecture facile), puis
+extraire la logique pure dans des classes testées, comme `StartKeyTracker` (touche Windows) ou `TaskbarGuardCommand`
+(gardien).
+
+## Versions et dépendances
+
+| Élément | Version | Suivi |
+|---|---|---|
+| .NET | 10 (LTS) | Pris en charge jusqu'en novembre 2028 : passer à .NET 12 (LTS, prévu fin 2027) avant. `global.json` accepte tout SDK 10.0 |
+| Microsoft.Web.WebView2 | 1.0.4402.50 | Suivre les versions stables du SDK ; le runtime WebView2 se met à jour avec Windows |
+| Velopack | 1.2.161 | Même version pour le paquet NuGet (`App.Host.csproj`) et l'outil `vpk` (`dotnet-tools.json`) |
+| Actions GitHub | `actions/checkout@v7`, `actions/setup-dotnet@v6` | Mettre à jour quand GitHub annonce la fin de prise en charge de leur version de Node.js |
+
+## Signature de code
+
+L'installateur et les exécutables ne sont pas signés : SmartScreen avertit au premier lancement tant que le fichier
+n'a pas acquis de réputation, et certains antivirus s'en méfient davantage. Pistes à évaluer au moment de choisir
+(prix et conditions changent) :
+
+- [SignPath Foundation](https://signpath.org) : signature gratuite pour les projets open source, sous conditions
+  (licence libre reconnue par l'OSI, construction par une CI publique, examen du projet).
+- Azure Trusted Signing (Microsoft) : abonnement mensuel, vérification d'identité ; pris en charge par `vpk pack`
+  (`--azureTrustedSignFile`).
+- Certificat de signature de code classique, utilisable avec `vpk pack --signParams`.
+
+La signature s'ajoute dans `build/package.ps1` (paramètres de `vpk pack`) et dans le flux de publication (secrets du
+dépôt).

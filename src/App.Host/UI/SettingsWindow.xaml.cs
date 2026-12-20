@@ -11,6 +11,8 @@ using Haayaa.Core.Settings;
 using Haayaa.Core.Theme;
 using Haayaa.Core.Widgets;
 using Haayaa.Host.Services;
+// WPF (.NET 9+) définit aussi Window.ThemeMode, qui masque le type du réglage dans une fenêtre : alias explicite.
+using AppThemeMode = Haayaa.Core.Settings.ThemeMode;
 
 namespace Haayaa.Host.UI;
 
@@ -99,9 +101,11 @@ public partial class SettingsWindow : Window
         _app.Permissions.Changed += OnPermissionsChanged;
         _app.Widgets.InstancesChanged += OnCatalogChanged;
         _app.Theme.Changed += OnThemeChanged;
+        _app.Updates.Changed += RefreshUpdates;
         Closed += (_, _) =>
         {
             _settings.Changed -= OnSettingsChanged;
+            _app.Updates.Changed -= RefreshUpdates;
             _app.Catalog.Changed -= OnCatalogChanged;
             _app.Permissions.Changed -= OnPermissionsChanged;
             _app.Widgets.InstancesChanged -= OnCatalogChanged;
@@ -152,11 +156,12 @@ public partial class SettingsWindow : Window
             LayerAbove.IsChecked = s.General.Layer == WidgetLayer.AboveIcons;
             DevToggle.IsChecked = s.General.DeveloperMode;
             MemorySaverToggle.IsChecked = s.General.WidgetMemorySaver;
+            AutoUpdateToggle.IsChecked = s.General.CheckForUpdates;
             DataRow.Description = _app.Paths.RoamingDir;
 
-            ThemeSystem.IsChecked = s.Appearance.Theme == ThemeMode.System;
-            ThemeDark.IsChecked = s.Appearance.Theme == ThemeMode.Dark;
-            ThemeLight.IsChecked = s.Appearance.Theme == ThemeMode.Light;
+            ThemeSystem.IsChecked = s.Appearance.Theme == AppThemeMode.System;
+            ThemeDark.IsChecked = s.Appearance.Theme == AppThemeMode.Dark;
+            ThemeLight.IsChecked = s.Appearance.Theme == AppThemeMode.Light;
             foreach (RadioButton swatch in AccentPanel.Children)
             {
                 swatch.IsChecked = string.Equals(swatch.Tag as string ?? string.Empty, s.Appearance.AccentColor ?? string.Empty, StringComparison.OrdinalIgnoreCase);
@@ -264,6 +269,8 @@ public partial class SettingsWindow : Window
     {
         AboutName.Text = AppInfo.DisplayName;
         AboutVersion.Text = $"Version {AppInfo.Version}";
+        RepositoryRow.Description = AppInfo.RepositoryUrl.Replace("https://", string.Empty, StringComparison.Ordinal);
+        RefreshUpdates();
         var desktop = _app.Desktop?.Attachment.Windows;
         var lines = new List<string>
         {
@@ -324,6 +331,36 @@ public partial class SettingsWindow : Window
     private void OnMemorySaverChanged(object sender, RoutedEventArgs e) =>
         _settings.Update(s => s.General.WidgetMemorySaver = MemorySaverToggle.IsChecked == true);
 
+    // ------------------------------------------------------------------ Mises à jour
+
+    private void RefreshUpdates()
+    {
+        var updates = _app.Updates;
+        UpdateRow.Description = updates.Status;
+        UpdateCheckButton.IsEnabled = updates.IsSupported && !updates.IsChecking;
+        UpdateInstallButton.Visibility = updates.ReadyVersion is null ? Visibility.Collapsed : Visibility.Visible;
+        AutoUpdateToggle.IsEnabled = updates.IsSupported;
+    }
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await _app.Updates.CheckAsync();
+
+    private void OnInstallUpdate(object sender, RoutedEventArgs e) => _app.Updates.RestartAndInstall();
+
+    private void OnAutoUpdateChanged(object sender, RoutedEventArgs e) =>
+        _settings.Update(s => s.General.CheckForUpdates = AutoUpdateToggle.IsChecked == true);
+
+    private void OnOpenRepository(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(AppInfo.RepositoryUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Aucun navigateur : rien à faire.
+        }
+    }
+
     private void OnOpenData(object sender, RoutedEventArgs e) => OpenFolder(_app.Paths.RoamingDir);
 
     private void OnOpenLogs(object sender, RoutedEventArgs e) => OpenFolder(_app.Paths.LogsDir);
@@ -345,7 +382,7 @@ public partial class SettingsWindow : Window
 
     private void OnThemeChanged(object sender, RoutedEventArgs e)
     {
-        var mode = ThemeDark.IsChecked == true ? ThemeMode.Dark : ThemeLight.IsChecked == true ? ThemeMode.Light : ThemeMode.System;
+        var mode = ThemeDark.IsChecked == true ? AppThemeMode.Dark : ThemeLight.IsChecked == true ? AppThemeMode.Light : AppThemeMode.System;
         _settings.Update(s => s.Appearance.Theme = mode);
     }
 

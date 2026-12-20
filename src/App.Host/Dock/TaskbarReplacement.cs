@@ -13,8 +13,9 @@ namespace Haayaa.Host.Dock;
 /// Option « remplacer la barre des tâches » : masque la barre des tâches de Windows tant que le dock est actif.
 /// <para>
 /// Sûreté : l'état d'origine (masquage automatique activé ou non) est écrit sur disque AVANT toute modification.
-/// Il est restauré à la désactivation, à la fermeture de l'application, en cas d'exception fatale, et au démarrage
-/// suivant si l'application a été interrompue brutalement (voir <see cref="RecoverIfNeeded"/>).
+/// Il est restauré à la désactivation, à la fermeture de l'application, en cas d'exception fatale, par le gardien dès
+/// qu'elle est interrompue brutalement (voir <see cref="TaskbarGuard"/>), et à défaut au démarrage suivant (voir
+/// <see cref="RecoverIfNeeded"/>).
 /// </para>
 /// </summary>
 public sealed class TaskbarReplacement : IDisposable
@@ -76,15 +77,28 @@ public sealed class TaskbarReplacement : IDisposable
         }
 
         var state = new SavedState { PreviousAutoHide = WindowsTaskbar.IsAutoHide(), Since = DateTimeOffset.Now };
-        AtomicFile.WriteAllText(_stateFile, JsonSerializer.Serialize(state, JsonDefaults.Files));
-        _state = state;
+
+        // Le signal avant l'état : un gardien qui verrait l'état sans le signal le croirait abandonné.
         _activeSignal = new EventWaitHandle(false, EventResetMode.ManualReset, s_activeSignalName);
+        try
+        {
+            AtomicFile.WriteAllText(_stateFile, JsonSerializer.Serialize(state, JsonDefaults.Files));
+        }
+        catch
+        {
+            _activeSignal.Dispose();
+            _activeSignal = null;
+            throw;
+        }
+
+        _state = state;
 
         // Le masquage automatique libère l'espace réservé par la barre ; la fenêtre est ensuite cachée.
         WindowsTaskbar.SetAutoHide(true);
         WindowsTaskbar.SetVisible(false);
         _watchdog.Start();
         Log.Info($"[dock] barre des tâches de Windows masquée (masquage automatique d'origine : {(state.PreviousAutoHide ? "oui" : "non")})");
+        TaskbarGuard.EnsureStarted();
     }
 
     /// <summary>Réaffiche la barre des tâches de Windows dans son état d'origine.</summary>
@@ -110,10 +124,9 @@ public sealed class TaskbarReplacement : IDisposable
     /// </summary>
     public static bool RecoverIfNeeded(string stateFile)
     {
-        if (EventWaitHandle.TryOpenExisting(s_activeSignalName, out var other))
+        if (IsHeldElsewhere())
         {
             // Une autre instance en cours masque la barre des tâches : c'est à elle de la restaurer.
-            other.Dispose();
             return false;
         }
 
@@ -126,6 +139,18 @@ public sealed class TaskbarReplacement : IDisposable
         Log.Warn($"[dock] la barre des tâches était encore masquée depuis {state.Since:g} : restauration");
         Restore(state.PreviousAutoHide);
         TryDelete(stateFile);
+        return true;
+    }
+
+    /// <summary>Vrai si une instance en cours masque la barre des tâches (signal nommé ouvert par elle).</summary>
+    public static bool IsHeldElsewhere()
+    {
+        if (!EventWaitHandle.TryOpenExisting(s_activeSignalName, out var other))
+        {
+            return false;
+        }
+
+        other.Dispose(); // jamais retenu : le signal doit disparaître avec l'instance qui l'a créé
         return true;
     }
 

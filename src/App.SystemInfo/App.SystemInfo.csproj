@@ -2,7 +2,7 @@
 
   <!-- Couche « SystemInfo » : collecte CPU, RAM, GPU, disques, réseau, batterie et session multimédia. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <RootNamespace>Haayaa.SystemInfo</RootNamespace>
     <AssemblyName>Haayaa.SystemInfo</AssemblyName>

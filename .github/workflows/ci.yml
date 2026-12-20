@@ -1,0 +1,30 @@
+# Compilation et tests à chaque envoi sur main et pour chaque demande de fusion (pull request).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compilation
+        run: dotnet build Haayaa.sln -c Release
+
+      - name: Tests
+        run: dotnet test tests/App.Core.Tests/App.Core.Tests.csproj -c Release --no-build

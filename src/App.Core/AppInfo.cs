@@ -18,6 +18,9 @@ public static class AppInfo
     /// <summary>Origine HTTPS virtuelle servant les ressources partagées de l'application (SDK, fonds flous).</summary>
     public const string AppOrigin = "https://app.haayaa.example";
 
+    /// <summary>Dépôt du projet : code source et publications (mises à jour).</summary>
+    public const string RepositoryUrl = "https://github.com/LypoDev/Haayaa";
+
     /// <summary>Version de l'application (x.y.z).</summary>
     public static string Version { get; } = ResolveVersion();
 

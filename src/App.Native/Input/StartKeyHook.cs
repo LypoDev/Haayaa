@@ -30,6 +30,7 @@ public sealed class StartKeyHook : IDisposable
     private const int WM_SYSKEYDOWN = 0x0104;
     private const uint WM_QUIT = 0x0012;
     private const uint PM_NOREMOVE = 0x0000;
+    private const uint LLKHF_EXTENDED = 0x01;
     private const long UiTimeoutMs = 4000;
 
     private readonly StartKeyTracker _tracker = new();
@@ -141,9 +142,11 @@ public sealed class StartKeyHook : IDisposable
                         // Dans un crochet bas niveau, l'état asynchrone d'une touche n'est mis à jour qu'après l'appel :
                         // il indique donc si elle était déjà enfoncée (répétition automatique).
                         var decision = _tracker.OnKey(vk, down, IsDown(vk), HeldModifiers());
-                        if (decision.InjectMask)
+                        if (decision.ReplayMaskedRelease && !SendMaskedRelease(data))
                         {
-                            SendMaskKey();
+                            // Envoi refusé : le relâchement suit son cours (le menu de Windows s'ouvrira lui aussi,
+                            // mais la touche Windows ne reste jamais enfoncée pour le système).
+                            decision = decision with { Swallow = false };
                         }
 
                         if (decision.OpenLauncher)
@@ -190,24 +193,28 @@ public sealed class StartKeyHook : IDisposable
         return held;
     }
 
-    /// <summary>Appui et relâchement d'une touche neutre, marqués comme envoyés par Haayaa.</summary>
-    private static void SendMaskKey()
+    /// <summary>
+    /// Rejoue le relâchement retenu de la touche Windows derrière une touche neutre (appui, relâchement), le tout marqué
+    /// comme envoyé par Haayaa. L'ordre vu par Windows est le bon que les touches envoyées depuis le crochet soient traitées
+    /// aussitôt ou après l'événement en cours, puisque le vrai relâchement est retenu. Renvoie faux si l'envoi est refusé.
+    /// </summary>
+    private static bool SendMaskedRelease(in KBDLLHOOKSTRUCT winKey)
     {
+        var extended = (winKey.flags & LLKHF_EXTENDED) != 0 ? Win32.KEYEVENTF_EXTENDEDKEY : 0;
         var inputs = new[]
         {
-            new INPUT
-            {
-                type = Win32.INPUT_KEYBOARD,
-                u = new INPUTUNION { ki = new KEYBDINPUT { wVk = StartKeyTracker.VkMask, dwExtraInfo = InjectionSignature } },
-            },
-            new INPUT
-            {
-                type = Win32.INPUT_KEYBOARD,
-                u = new INPUTUNION { ki = new KEYBDINPUT { wVk = StartKeyTracker.VkMask, dwFlags = Win32.KEYEVENTF_KEYUP, dwExtraInfo = InjectionSignature } },
-            },
+            Key(StartKeyTracker.VkMask, 0, 0),
+            Key(StartKeyTracker.VkMask, 0, Win32.KEYEVENTF_KEYUP),
+            Key((int)winKey.vkCode, (ushort)winKey.scanCode, Win32.KEYEVENTF_KEYUP | extended),
         };
-        User32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+        return User32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
     }
+
+    private static INPUT Key(int vk, ushort scan, uint flags) => new()
+    {
+        type = Win32.INPUT_KEYBOARD,
+        u = new INPUTUNION { ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = scan, dwFlags = flags, dwExtraInfo = InjectionSignature } },
+    };
 
     private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 

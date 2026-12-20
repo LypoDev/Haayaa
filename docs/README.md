@@ -252,13 +252,16 @@ indicateurs du dock ; le choix « affichée / cachée » vient des réglages de 
 
 ### Touche Windows
 
-Un crochet clavier bas niveau (`WH_KEYBOARD_LL`), sur un fil dédié, observe la touche Windows sans la retenir : à son
-appui, Haayaa envoie aussitôt une touche neutre (code `0xE8`, non attribué), si bien que Windows ne la considère plus
-comme « seule » et n'ouvre pas son menu Démarrer au relâchement ; les raccourcis Win+lettre fonctionnent normalement.
-Si aucune autre touche n'a été pressée entre l'appui et le relâchement, le lanceur s'ouvre. Ctrl+Échap est retenu et
-remplacé par l'ouverture du lanceur. Par sécurité, le crochet laisse tout passer si l'interface de Haayaa ne répond
-plus depuis quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il disparaît avec le processus :
-rien n'est à rétablir après un arrêt brutal.
+Un crochet clavier bas niveau (`WH_KEYBOARD_LL`), sur un fil dédié, observe la touche Windows. Son appui est transmis
+tel quel : les raccourcis Win+lettre (Win+E, Win+L, Win+Maj+S…) fonctionnent normalement. Si aucune autre touche n'a
+été pressée avant le relâchement, Haayaa retient ce relâchement, envoie une touche neutre (code `0xE8`, non attribué)
+puis rejoue le relâchement : Windows voit « Windows, touche neutre, relâchement », ne considère plus la touche comme
+« seule » et n'ouvre pas son menu Démarrer ; le lanceur s'ouvre à la place. La touche neutre doit être envoyée au
+relâchement et non à l'appui : envoyée depuis le crochet pendant l'appui, Windows la traite avant la touche Windows
+encore en attente, qui redevient « seule », et les deux menus s'ouvraient. Ctrl+Échap est retenu et remplacé par
+l'ouverture du lanceur. Par sécurité, le crochet laisse tout passer si l'interface de Haayaa ne répond plus depuis
+quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il disparaît avec le processus : rien n'est
+à rétablir après un arrêt brutal.
 
 ### Widgets
 

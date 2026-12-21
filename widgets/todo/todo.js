@@ -89,7 +89,7 @@
   W.ready(async () => {
     const stored = await storage.get('items', null);
     items = Array.isArray(stored) ? stored.filter((i) => i && typeof i.text === 'string') : [
-      { id: newId(), text: 'Glisser les widgets en mode édition (Ctrl+Alt+E)', done: false },
+      { id: newId(), text: 'Glisser les widgets en mode édition (Win+Maj+E)', done: false },
       { id: newId(), text: 'Choisir la ville de la météo', done: false },
       { id: newId(), text: 'Découvrir Haayaa', done: true },
     ];

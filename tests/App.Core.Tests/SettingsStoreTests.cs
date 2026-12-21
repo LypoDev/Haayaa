@@ -16,7 +16,7 @@ public class SettingsStoreTests : IDisposable
         using var store = SettingsStore.Load(PathOf);
         var s = store.Current;
         Assert.Equal(EditSettings.DefaultHotKey, s.Edit.HotKey);
-        Assert.Equal("Ctrl+Alt+E", s.Edit.HotKey);
+        Assert.Equal("Win+Shift+E", s.Edit.HotKey);
         Assert.Equal(WidgetLayer.BehindIcons, s.General.Layer);
         Assert.False(s.General.StartWithWindows);
         Assert.True(s.Dock.Enabled);
@@ -131,8 +131,8 @@ public class SettingsMigrationTests : IDisposable
             Assert.Equal(52, s.Dock.IconSize);
             Assert.False(s.Appearance.Blur);
 
-            // Le fichier est réécrit aussitôt (version 2).
-            Assert.Contains("\"version\": 2", File.ReadAllText(PathOf));
+            // Le fichier est réécrit aussitôt (version actuelle).
+            Assert.Contains($"\"version\": {AppSettings.CurrentVersion}", File.ReadAllText(PathOf));
 
             // L'utilisateur désactive ensuite le remplacement : ce choix doit être conservé.
             store.Update(x => x.Dock.ReplaceTaskbar = false);
@@ -164,14 +164,47 @@ public class SettingsMigrationTests : IDisposable
         Assert.True(reloaded.Current.Dock.UseLauncher);
     }
 
+    [Theory]
+    [InlineData("Ctrl+Alt+E")]
+    [InlineData("ctrl + alt + e")]
+    [InlineData("Alt+Ctrl+E")]
+    public void Version2_OldDefaultHotKey_IsReplaced(string legacy)
+    {
+        // Ctrl+Alt+E, défaut de la version 0.1.0, empêchait de taper « € » (AltGr+E).
+        File.WriteAllText(PathOf, $$"""{ "version": 2, "edit": { "hotKey": "{{legacy}}", "gridSize": 24 } }""");
+        using (var store = SettingsStore.Load(PathOf))
+        {
+            Assert.Equal(EditSettings.DefaultHotKey, store.Current.Edit.HotKey);
+            Assert.Equal(24, store.Current.Edit.GridSize);
+            Assert.Equal(AppSettings.CurrentVersion, store.Current.Version);
+
+            // Remis ensuite à Ctrl+Alt+E par l'utilisateur (clavier sans AltGr) : ce choix est conservé.
+            store.Update(x => x.Edit.HotKey = EditSettings.LegacyDefaultHotKey);
+            store.SaveNow();
+        }
+
+        using var reloaded = SettingsStore.Load(PathOf);
+        Assert.Equal(EditSettings.LegacyDefaultHotKey, reloaded.Current.Edit.HotKey);
+    }
+
+    [Fact]
+    public void Version2_CustomHotKey_IsKept()
+    {
+        File.WriteAllText(PathOf, """{ "version": 2, "edit": { "hotKey": "Ctrl+Alt+H" } }""");
+        using var store = SettingsStore.Load(PathOf);
+        Assert.Equal("Ctrl+Alt+H", store.Current.Edit.HotKey);
+        Assert.Equal(AppSettings.CurrentVersion, store.Current.Version);
+    }
+
     [Fact]
     public void CurrentVersion_IsLeftAsIs()
     {
-        File.WriteAllText(PathOf, """{ "version": 2, "dock": { "enabled": false, "replaceTaskbar": false } }""");
+        File.WriteAllText(PathOf, $$"""{ "version": {{AppSettings.CurrentVersion}}, "dock": { "enabled": false, "replaceTaskbar": false }, "edit": { "hotKey": "Ctrl+Alt+E" } }""");
         var before = File.ReadAllText(PathOf);
         using var store = SettingsStore.Load(PathOf);
         Assert.False(store.Current.Dock.Enabled);
         Assert.False(store.Current.Dock.ReplaceTaskbar);
+        Assert.Equal("Ctrl+Alt+E", store.Current.Edit.HotKey);
         Assert.Equal(before, File.ReadAllText(PathOf));
     }
 }

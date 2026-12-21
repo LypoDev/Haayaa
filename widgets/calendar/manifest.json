@@ -1,13 +1,13 @@
 {
   "id": "haayaa.calendar",
   "name": "Calendrier",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Haayaa",
-  "description": "Calendrier mensuel avec numéros de semaine et jours fériés français.",
+  "description": "Calendrier mensuel avec numéros de semaine, jours fériés français et les événements de vos agendas (iCal : Google, Outlook…).",
   "category": "Calendrier",
   "defaultSize": { "width": 336, "height": 320 },
   "minSize": { "width": 232, "height": 220 },
   "maxSize": { "width": 800, "height": 800 },
   "resizable": true,
-  "permissions": ["storage", "theme.read"]
+  "permissions": ["storage", "theme.read", "calendars.read"]
 }

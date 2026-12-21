@@ -6,39 +6,7 @@
         WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
     <Window.Resources>
-        <Style TargetType="ui:SettingRow">
-            <Setter Property="Margin" Value="0,0,0,6" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ui:SettingRow">
-                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                CornerRadius="10" Padding="16,12" MinHeight="64">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{TemplateBinding Glyph}" Style="{StaticResource IconText}" FontSize="18" Width="36"
-                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,18,0">
-                                    <TextBlock Text="{TemplateBinding Title}" FontSize="13.5" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="Desc" Text="{TemplateBinding Description}" Style="{StaticResource MutedText}"
-                                               TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <ContentPresenter Grid.Column="2" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="Description" Value="{x:Null}">
-                                <Setter TargetName="Desc" Property="Visibility" Value="Collapsed" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- Lignes de réglage : style commun dans Theme/Controls.xaml. -->
         <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource TitleText}">
             <Setter Property="FontSize" Value="26" />
             <Setter Property="Margin" Value="0,0,0,16" />
@@ -108,6 +76,9 @@
                     </ListBoxItem>
                     <ListBoxItem Style="{StaticResource NavItem}" Tag="Dock">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE75B;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Dock" /></StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavItem}" Tag="Calendars">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE787;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="Agendas" /></StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Style="{StaticResource NavItem}" Tag="About">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource IconText}" Width="28" /><TextBlock Text="À propos" /></StackPanel>
@@ -367,6 +338,100 @@
                     </ui:SettingRow>
                 </StackPanel>
 
+                <!-- ============================== Agendas -->
+                <StackPanel x:Name="CalendarsPage" Visibility="Collapsed">
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="Agendas" Style="{StaticResource PageTitle}" Margin="0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="RefreshCalendarsButton" Click="OnRefreshCalendars" Style="{StaticResource GhostButton}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" /><TextBlock Text="Tout actualiser" Margin="8,0,0,0" /></StackPanel>
+                            </Button>
+                            <Button Click="OnImportCalendar" Style="{StaticResource GhostButton}" Margin="8,0,0,0">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" /><TextBlock Text="Importer un fichier .ics…" Margin="8,0,0,0" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,14"
+                               Text="Les événements de vos agendas s'affichent dans le widget Calendrier. Pas de connexion à votre compte : Haayaa télécharge l'agenda à partir de son lien iCal, ou lit un fichier .ics exporté." />
+
+                    <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="S'abonner avec un lien iCal" FontWeight="SemiBold" FontSize="14" />
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="CalendarUrlBox" TextChanged="OnCalendarUrlChanged" KeyDown="OnCalendarUrlKeyDown" VerticalContentAlignment="Center" />
+                                <TextBlock x:Name="CalendarUrlHint" Text="https://…  ou  webcal://…" Style="{StaticResource MutedText}" IsHitTestVisible="False"
+                                           Margin="11,0,0,0" VerticalAlignment="Center" />
+                                <Button x:Name="SubscribeButton" Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" Click="OnSubscribeCalendar">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" /><TextBlock Text="S'abonner" Margin="8,0,0,0" /></StackPanel>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="CalendarStatusText" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+                            <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,12,0,0" FontSize="11.5" LineHeight="18">
+                                <Run FontWeight="SemiBold" Text="Google Agenda" /><Run Text=" (sur ordinateur) : Paramètres › votre agenda › « Adresse secrète au format iCal »." />
+                                <LineBreak />
+                                <Run FontWeight="SemiBold" Text="Outlook" /><Run Text=" : Paramètres › Calendrier › Calendriers partagés › Publier un calendrier › lien ICS." />
+                                <LineBreak />
+                                <Run FontWeight="SemiBold" Text="iCloud" /><Run Text=" : partagez l'agenda en « Calendrier public » et copiez son lien." />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="CalendarsEmpty" Text="Aucun agenda pour l'instant." Style="{StaticResource MutedText}" Margin="2,4,0,8" />
+                    <ItemsControl x:Name="CalendarList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Tag="{Binding}" Click="OnCalendarColor" ToolTip="Changer de couleur" Cursor="Hand" VerticalAlignment="Center"
+                                                Focusable="True">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Grid Width="26" Height="26" Background="Transparent">
+                                                        <Ellipse x:Name="Ring" Width="24" Height="24" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+                                                        <Ellipse Width="16" Height="16" Fill="{Binding ColorBrush}" />
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Margin="14,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" FontSize="11.5" TextWrapping="Wrap"
+                                                       Visibility="{Binding ErrorVisibility}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Visible, Mode=OneWay}" Tag="{Binding}"
+                                                      Click="OnCalendarVisible" ToolTip="Afficher ses événements dans le widget" VerticalAlignment="Center" />
+                                            <Button Content="Actualiser" Tag="{Binding}" Click="OnRefreshCalendar" Margin="12,0,0,0"
+                                                    Visibility="{Binding RefreshVisibility}" IsEnabled="{Binding CanRefresh}" />
+                                            <Button Content="Retirer" Tag="{Binding}" Click="OnRemoveCalendar" Margin="8,0,0,0" Style="{StaticResource DangerButton}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,6,0,0" FontSize="11.5"
+                               Text="Les abonnements sont actualisés toutes les heures. Leurs liens restent sur cet ordinateur : les widgets ne voient que les événements." />
+                </StackPanel>
+
                 <!-- ============================== À propos -->
                 <StackPanel x:Name="AboutPage" Visibility="Collapsed">
                     <TextBlock Text="À propos" Style="{StaticResource PageTitle}" />
@@ -394,6 +459,10 @@
                     <ui:SettingRow Glyph="&#xE823;" Title="Rechercher automatiquement"
                                    Description="Vérifie les nouvelles versions sur GitHub deux minutes après le démarrage puis toutes les 12 heures, et les télécharge en arrière-plan.">
                         <CheckBox x:Name="AutoUpdateToggle" Style="{StaticResource ToggleSwitch}" Click="OnAutoUpdateChanged" />
+                    </ui:SettingRow>
+                    <ui:SettingRow Glyph="&#xE72E;" Title="Accueil et vie privée"
+                                   Description="Ce que Haayaa change sur le bureau, ce qu'il contacte sur Internet, et vos choix.">
+                        <Button Content="Revoir l'accueil" Click="OnShowWelcome" />
                     </ui:SettingRow>
                     <ui:SettingRow Glyph="&#xE943;" Title="Code source et nouveautés" x:Name="RepositoryRow">
                         <Button Content="Ouvrir" Click="OnOpenRepository" />

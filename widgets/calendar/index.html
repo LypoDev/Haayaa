@@ -15,16 +15,29 @@
     <button class="icon-btn" id="open-settings" title="Réglages"><i data-icon="gear"></i></button>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="footer" id="footer"></div>
+  <button class="footer" id="footer" title="Voir les événements du jour"></button>
+
+  <div class="sheet" id="day-sheet">
+    <div class="sheet-header">
+      <h2 id="day-title"></h2>
+      <button class="icon-btn" id="close-day" title="Fermer"><i data-icon="close"></i></button>
+    </div>
+    <div class="events scroll" id="day-events"></div>
+  </div>
 
   <div class="sheet" id="sheet">
     <div class="sheet-header">
       <h2>Calendrier</h2>
       <button class="icon-btn" id="close-settings" title="Fermer"><i data-icon="close"></i></button>
     </div>
-    <label class="opt"><span>Numéros de semaine</span><input type="checkbox" class="toggle" id="opt-weeks"></label>
-    <label class="opt"><span>Jours fériés (France)</span><input type="checkbox" class="toggle" id="opt-holidays"></label>
-    <label class="opt"><span>Semaine commençant le dimanche</span><input type="checkbox" class="toggle" id="opt-sunday"></label>
+    <div class="scroll sheet-body">
+      <label class="opt"><span>Numéros de semaine</span><input type="checkbox" class="toggle" id="opt-weeks"></label>
+      <label class="opt"><span>Jours fériés (France)</span><input type="checkbox" class="toggle" id="opt-holidays"></label>
+      <label class="opt"><span>Semaine commençant le dimanche</span><input type="checkbox" class="toggle" id="opt-sunday"></label>
+      <div class="section">Agendas</div>
+      <div class="legend" id="legend"></div>
+      <button class="btn" id="manage"><i data-icon="calendar"></i>Ajouter ou gérer les agendas…</button>
+    </div>
   </div>
 </div>
 <script src="https://app.haayaa.example/sdk/widget.js"></script>

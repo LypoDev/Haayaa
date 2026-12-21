@@ -16,7 +16,38 @@ namespace Haayaa.Host.Diagnostics;
 /// </summary>
 public static class UiSnapshots
 {
-    private static readonly string[] s_settingsPages = { "General", "Appearance", "Widgets", "Edit", "Dock", "About" };
+    private static readonly string[] s_settingsPages = { "General", "Appearance", "Widgets", "Edit", "Dock", "Calendars", "About" };
+
+    /// <summary>
+    /// Agenda d'exemple pour le rendu de Réglages › Agendas (dossier de données isolé du rendu ; ajouté une seule fois).
+    /// </summary>
+    public static async Task SeedAsync(AppHost app)
+    {
+        if (app.Calendars.Sources.Count > 0)
+        {
+            return;
+        }
+
+        var today = DateTime.Today.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+        var path = Path.Combine(app.Paths.CacheDir, "agenda-exemple.ics");
+        try
+        {
+            await File.WriteAllTextAsync(path, string.Join("\r\n",
+                "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Haayaa//Rendu//FR", "X-WR-CALNAME:Agenda d'exemple",
+                "BEGIN:VEVENT", "UID:exemple-1", "SUMMARY:Exemple", $"DTSTART:{today}T090000", "DURATION:PT1H", "END:VEVENT",
+                "BEGIN:VEVENT", "UID:exemple-2", "SUMMARY:Exemple hebdomadaire", $"DTSTART:{today}T140000", "RRULE:FREQ=WEEKLY", "END:VEVENT",
+                "END:VCALENDAR", string.Empty));
+            await app.Calendars.ImportAsync(path);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[rendu] agenda d'exemple non importé", ex);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     public static void RenderAll(AppHost app, string directory)
     {
@@ -40,6 +71,8 @@ public static class UiSnapshots
             {
                 Try("settings-" + page.ToLowerInvariant(), suffix, directory, () => new SettingsWindow(app, page));
             }
+
+            Try("welcome", suffix, directory, () => new WelcomeWindow(app));
 
             Try("add-panel", suffix, directory, () =>
             {

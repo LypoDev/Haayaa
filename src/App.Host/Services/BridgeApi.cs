@@ -28,25 +28,29 @@ public sealed class BridgeApi : IDisposable
 {
     public const string TopicSystem = "system";
     public const string TopicMedia = "media";
+    public const string TopicCalendars = "calendars";
 
     private readonly BridgeRouter _router;
     private readonly SubscriptionHub _hub;
     private readonly SystemMonitor _system;
     private readonly MediaSessionMonitor _media;
+    private readonly CalendarService _calendars;
     private readonly WidgetStorageService _storage;
     private readonly ThemeService _theme;
     private readonly NotificationService _notifications;
     private readonly PermissionService _permissions;
     private readonly Func<WidgetHost, JsonObject> _buildState;
+    private long _lastManage = -10_000;
 
     public BridgeApi(BridgeRouter router, SubscriptionHub hub, SystemMonitor system, MediaSessionMonitor media,
-        WidgetStorageService storage, ThemeService theme, NotificationService notifications, PermissionService permissions,
+        CalendarService calendars, WidgetStorageService storage, ThemeService theme, NotificationService notifications, PermissionService permissions,
         Func<WidgetHost, JsonObject> buildState)
     {
         _router = router;
         _hub = hub;
         _system = system;
         _media = media;
+        _calendars = calendars;
         _storage = storage;
         _theme = theme;
         _notifications = notifications;
@@ -57,10 +61,14 @@ public sealed class BridgeApi : IDisposable
         _hub.TopicDeactivated += OnTopicDeactivated;
         _system.Updated += OnSystemUpdated;
         _media.Changed += OnMediaChanged;
+        _calendars.Changed += OnCalendarsChanged;
     }
 
     /// <summary>Actions du mode édition (null tant que le mode édition n'est pas disponible).</summary>
     public IEditActions? Edit { get; set; }
+
+    /// <summary>Ouvre Réglages › Agendas (demandé par un widget qui lit les agendas).</summary>
+    public Action? OpenCalendarSettings { get; set; }
 
     /// <summary>Réception des rapports d'autotest (mode --selftest uniquement).</summary>
     public Action<WidgetHost, JsonElement>? SelfTestReport { get; set; }
@@ -96,6 +104,11 @@ public sealed class BridgeApi : IDisposable
         r.Register("media.unsubscribe", null, (ctx, _) =>
         {
             _hub.Remove(Widget(ctx), TopicMedia);
+            return Done();
+        });
+        r.Register("calendars.unsubscribe", null, (ctx, _) =>
+        {
+            _hub.Remove(Widget(ctx), TopicCalendars);
             return Done();
         });
 
@@ -189,6 +202,37 @@ public sealed class BridgeApi : IDisposable
             return await _media.ControlAsync(action);
         });
 
+        // ---- calendars.read : événements des agendas ajoutés par l'utilisateur (jamais leurs adresses). Un widget ne
+        // peut pas ajouter d'agenda : il demande seulement l'ouverture des réglages, où l'utilisateur colle le lien.
+        r.Register("calendars.list", WidgetPermissions.CalendarsRead, (_, _) => Task.FromResult<object?>(_calendars.ListForWidgets()));
+        r.Register("calendars.events", WidgetPermissions.CalendarsRead, async (_, p) =>
+        {
+            var from = ReadLocalDate(p, "from");
+            var to = ReadLocalDate(p, "to");
+            if (to <= from || (to - from).TotalDays > 400)
+            {
+                throw new BridgeException(BridgeErrors.InvalidParams, "Période invalide : « to » après « from », 400 jours au plus.");
+            }
+
+            return await _calendars.GetEventsAsync(from, to);
+        });
+        r.Register("calendars.subscribe", WidgetPermissions.CalendarsRead, (ctx, _) =>
+        {
+            _hub.Add(Widget(ctx), TopicCalendars);
+            return Task.FromResult<object?>(_calendars.ListForWidgets());
+        });
+        r.Register("calendars.manage", WidgetPermissions.CalendarsRead, (_, _) =>
+        {
+            // Au plus une ouverture toutes les deux secondes : un widget ne peut pas harceler l'utilisateur.
+            if (OpenCalendarSettings is { } open && Environment.TickCount64 - _lastManage > 2000)
+            {
+                _lastManage = Environment.TickCount64;
+                Application.Current.Dispatcher.BeginInvoke(open);
+            }
+
+            return Done();
+        });
+
         // ---- Mode édition (uniquement quand il est actif)
         r.Register("host.edit.begin", null, (ctx, p) =>
         {
@@ -231,6 +275,19 @@ public sealed class BridgeApi : IDisposable
         ctx as WidgetHost ?? throw new BridgeException(BridgeErrors.InvalidRequest, "Contexte d'appel invalide.");
 
     private static Task<object?> Done() => Task.FromResult<object?>(null);
+
+    /// <summary>Date ou date-heure locale : « 2026-12-01 » ou « 2026-12-01T08:00:00 » (sans fuseau).</summary>
+    private static DateTime ReadLocalDate(JsonElement p, string name)
+    {
+        var text = BridgeRouter.RequireString(p, name, 40);
+        if (DateTime.TryParseExact(text, new[] { "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" },
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var value))
+        {
+            return value;
+        }
+
+        throw new BridgeException(BridgeErrors.InvalidParams, $"« {name} » : date attendue au format 2026-12-01 ou 2026-12-01T08:00.");
+    }
 
     private object ListPermissions(WidgetHost w)
     {
@@ -302,6 +359,12 @@ public sealed class BridgeApi : IDisposable
         Application.Current?.Dispatcher.BeginInvoke(() => Broadcast(TopicMedia, WidgetPermissions.Media, "media.update", state));
     }
 
+    private void OnCalendarsChanged()
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+            Broadcast(TopicCalendars, WidgetPermissions.CalendarsRead, "calendars.update", _calendars.ListForWidgets()));
+    }
+
     /// <summary>Diffuse un événement aux abonnés d'un flux qui ont (toujours) la permission requise.</summary>
     private void Broadcast(string topic, string permission, string eventName, object? data)
     {
@@ -331,5 +394,6 @@ public sealed class BridgeApi : IDisposable
         _hub.TopicDeactivated -= OnTopicDeactivated;
         _system.Updated -= OnSystemUpdated;
         _media.Changed -= OnMediaChanged;
+        _calendars.Changed -= OnCalendarsChanged;
     }
 }

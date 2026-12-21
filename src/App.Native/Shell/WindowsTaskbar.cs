@@ -32,6 +32,25 @@ public static class WindowsTaskbar
         }
     }
 
+    /// <summary>
+    /// Vrai si le volet « icônes cachées » de la barre des tâches de Windows est ouvert (Windows 11 : fenêtre créée à
+    /// l'ouverture du volet ; Windows 10 : fenêtre permanente, masquée quand le volet est fermé).
+    /// </summary>
+    public static bool IsOverflowOpen()
+    {
+        foreach (var cls in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow" })
+        {
+            var h = User32.FindWindow(cls, null);
+            if (h != IntPtr.Zero && User32.IsWindowVisible(h) &&
+                !(Dwmapi.DwmGetWindowAttribute(h, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Barre principale et barres des écrans secondaires.</summary>
     public static List<IntPtr> GetAll()
     {

@@ -1,3 +1,5 @@
+using Haayaa.Core.Input;
+
 namespace Haayaa.Core.Settings;
 
 /// <summary>Couche du bureau où sont affichés les widgets.</summary>
@@ -34,7 +36,7 @@ public enum DockPosition
 public sealed class AppSettings
 {
     /// <summary>Version actuelle du format (voir <see cref="Migrate"/>).</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -46,10 +48,13 @@ public sealed class AppSettings
 
     public DockSettings Dock { get; set; } = new();
 
+    /// <summary>Agendas iCalendar affichés par le widget Calendrier (Réglages › Agendas).</summary>
+    public CalendarSettings Calendars { get; set; } = new();
+
     /// <summary>Décisions de l'utilisateur : identifiant du widget → (permission → accordée ?).</summary>
     public Dictionary<string, Dictionary<string, bool>> Permissions { get; set; } = new(StringComparer.Ordinal);
 
-    /// <summary>Le premier lancement (widgets par défaut) a déjà eu lieu.</summary>
+    /// <summary>L'accueil du premier lancement a été vu (fenêtre fermée) : il ne s'affiche plus.</summary>
     public bool FirstRunCompleted { get; set; }
 
     /// <summary>Corrige les valeurs hors limites (fichier modifié à la main, ancienne version…).</summary>
@@ -69,6 +74,8 @@ public sealed class AppSettings
         }
 
         Dock.IconSize = Math.Clamp(Dock.IconSize, 24, 96);
+        Calendars ??= new();
+        Calendars.Normalize();
     }
 
     /// <summary>
@@ -89,6 +96,18 @@ public sealed class AppSettings
             Dock ??= new();
             Dock.Enabled = true;
             Dock.ReplaceTaskbar = true;
+        }
+
+        if (Version < 3)
+        {
+            // Version 3 : l'ancien raccourci par défaut du mode édition, Ctrl+Alt+E, empêchait de taper « € » (AltGr+E
+            // sur un clavier français). Il est remplacé par le nouveau ; un raccourci choisi par l'utilisateur est gardé.
+            Edit ??= new();
+            if (HotKeyGesture.TryParse(Edit.HotKey, out var hotKey) &&
+                HotKeyGesture.TryParse(EditSettings.LegacyDefaultHotKey, out var legacy) && hotKey == legacy)
+            {
+                Edit.HotKey = EditSettings.DefaultHotKey;
+            }
         }
 
         Version = CurrentVersion;
@@ -138,7 +157,11 @@ public sealed class AppearanceSettings
 
 public sealed class EditSettings
 {
-    public const string DefaultHotKey = "Ctrl+Alt+E";
+    /// <summary>Raccourci par défaut, sans Ctrl+Alt : Windows le confond avec AltGr (AltGr+E donne « € »).</summary>
+    public const string DefaultHotKey = "Win+Shift+E";
+
+    /// <summary>Raccourci par défaut jusqu'à la version 2 des réglages (Haayaa 0.1.0).</summary>
+    public const string LegacyDefaultHotKey = "Ctrl+Alt+E";
 
     /// <summary>Raccourci global du mode édition.</summary>
     public string HotKey { get; set; } = DefaultHotKey;
@@ -204,4 +227,76 @@ public sealed class DockPin
     public string? Name { get; set; }
 
     public string? Arguments { get; set; }
+}
+
+/// <summary>Agendas ajoutés par l'utilisateur.</summary>
+public sealed class CalendarSettings
+{
+    /// <summary>Nombre maximal d'agendas.</summary>
+    public const int MaxSources = 20;
+
+    public List<CalendarSource> Sources { get; set; } = new();
+
+    /// <summary>Écarte les agendas illisibles (identifiant invalide ou en double) et corrige noms et couleurs.</summary>
+    public void Normalize()
+    {
+        Sources ??= new();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        Sources = Sources
+            .Where(s => s is not null && CalendarSource.IsValidId(s.Id) && seen.Add(s.Id))
+            .Take(MaxSources)
+            .ToList();
+        foreach (var source in Sources)
+        {
+            source.Name = string.IsNullOrWhiteSpace(source.Name) ? "Agenda" : source.Name.Trim();
+            if (source.Name.Length > CalendarSource.MaxNameLength)
+            {
+                source.Name = source.Name[..CalendarSource.MaxNameLength];
+            }
+
+            if (!CalendarSource.IsValidColor(source.Color))
+            {
+                source.Color = CalendarSource.DefaultColor;
+            }
+
+            if (string.IsNullOrWhiteSpace(source.Url))
+            {
+                source.Url = null;
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Agenda iCalendar : abonnement (adresse .ics publiée par Google Agenda, Outlook…) ou fichier importé, copié dans
+/// le dossier des agendas.
+/// </summary>
+public sealed class CalendarSource
+{
+    public const string DefaultColor = "#4F8CFF";
+
+    public const int MaxNameLength = 80;
+
+    /// <summary>Identifiant : 1 à 32 lettres minuscules ou chiffres (sert de nom au fichier de l'agenda).</summary>
+    public string Id { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Adresse de l'abonnement (https ou http), null pour un fichier importé. Souvent secrète (« adresse secrète »
+    /// de Google Agenda) : jamais transmise aux widgets ni écrite en entier dans le journal.
+    /// </summary>
+    public string? Url { get; set; }
+
+    /// <summary>Couleur « #RRGGBB » des événements.</summary>
+    public string Color { get; set; } = DefaultColor;
+
+    /// <summary>Événements affichés (faux : agenda masqué, gardé dans la liste).</summary>
+    public bool Visible { get; set; } = true;
+
+    public static bool IsValidId(string? id) =>
+        !string.IsNullOrEmpty(id) && id.Length <= 32 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9');
+
+    public static bool IsValidColor(string? color) =>
+        color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(char.IsAsciiHexDigit);
 }

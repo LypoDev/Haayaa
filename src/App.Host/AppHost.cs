@@ -44,6 +44,7 @@ public sealed class AppHost : IDisposable
     private EditToolbar? _toolbar;
     private AddWidgetPanel? _addPanel;
     private SettingsWindow? _settingsWindow;
+    private WelcomeWindow? _welcomeWindow;
     private AppSettings? _lastSettings;
     private bool _hotKeySuspended;
     private bool _disposed;
@@ -82,6 +83,9 @@ public sealed class AppHost : IDisposable
 
     /// <summary>Mises à jour de la version installée.</summary>
     public UpdateService Updates { get; private set; } = null!;
+
+    /// <summary>Agendas iCalendar (fichiers importés, abonnements) lus par le widget Calendrier.</summary>
+    public CalendarService Calendars { get; private set; } = null!;
 
     public WallpaperService Wallpaper { get; private set; } = null!;
 
@@ -153,6 +157,7 @@ public sealed class AppHost : IDisposable
         Tray = Track(new TrayIcon(MessageWindow, Path.Combine(Paths.InstallDir, "Assets", "app.ico")));
         Notifications = Track(new NotificationService(Tray));
         Updates = Track(new UpdateService(Settings, Tray));
+        Calendars = Track(new CalendarService(Settings, Paths));
 
         // ---- Bureau, thème
         Desktop = Track(new DesktopHostManager(MessageWindow, ToDesktopLayer(Settings.Current.General.Layer)));
@@ -177,14 +182,16 @@ public sealed class AppHost : IDisposable
             DevToolsEnabled = () => Settings.Current.General.DeveloperMode,
             MemorySaver = () => Settings.Current.General.WidgetMemorySaver,
         };
-        Api = Track(new BridgeApi(Router, hub, SystemMonitor, Media, Storage, Theme, Notifications, Permissions, Widgets.BuildState));
+        Api = Track(new BridgeApi(Router, hub, SystemMonitor, Media, Calendars, Storage, Theme, Notifications, Permissions, Widgets.BuildState));
         Api.Register();
+        Api.OpenCalendarSettings = () => ShowSettings("Calendars");
         Actions = new WidgetActions(Catalog, Installer, Permissions, Widgets);
         HotKeys = Track(new HotKeyService(MessageWindow));
 
         if (_options.RenderUiDir is { } renderDir)
         {
             // Rendu des fenêtres en PNG : services créés, mais rien n'est accroché au bureau.
+            await UiSnapshots.SeedAsync(this);
             UiSnapshots.RenderAll(this, renderDir);
             return 0;
         }
@@ -224,6 +231,7 @@ public sealed class AppHost : IDisposable
             }
 
             Widgets.Attach(WidgetServices);
+            _ = Calendars.StartAsync();
         }
 
         // ---- Mode édition, raccourci, interface
@@ -276,6 +284,7 @@ public sealed class AppHost : IDisposable
 
         Updates.Start();
         ScheduleDiagnostics();
+        ScheduleWelcome();
         return null;
     }
 
@@ -353,7 +362,7 @@ public sealed class AppHost : IDisposable
         var gesture = EditHotKey;
         if (EditMode is not null)
         {
-            EditMode.HotKeyText = gesture.ToString();
+            EditMode.HotKeyText = gesture.ToDisplayString();
         }
 
         if (_hotKeySuspended)
@@ -397,7 +406,7 @@ public sealed class AppHost : IDisposable
             var monitor = Desktop.PrimaryHost?.Monitor ?? Desktop.Monitors.FirstOrDefault();
             if (monitor is not null)
             {
-                _toolbar.ShowOn(monitor, Settings.Current.Edit.SnapToGrid, Widgets.CanUndoRemove, Widgets.LastRemovedName, EditHotKey.ToString());
+                _toolbar.ShowOn(monitor, Settings.Current.Edit.SnapToGrid, Widgets.CanUndoRemove, Widgets.LastRemovedName, EditHotKey.ToDisplayString());
             }
         }
         else
@@ -521,6 +530,46 @@ public sealed class AppHost : IDisposable
         _settingsWindow.Activate();
     }
 
+    /// <summary>
+    /// Accueil : au premier lancement, et une fois après la mise à jour qui l'a introduit (nouveau raccourci du mode
+    /// édition, vie privée). Jamais pendant les essais automatiques (--exit-after) ni avec l'horloge de test.
+    /// </summary>
+    private void ScheduleWelcome()
+    {
+        if (Settings.Current.FirstRunCompleted || _options.ExitAfterSeconds is not null || _options.TestClock)
+        {
+            return;
+        }
+
+        After(TimeSpan.FromSeconds(2), ShowWelcome);
+    }
+
+    /// <summary>Ouvre (ou ramène au premier plan) la fenêtre d'accueil.</summary>
+    public void ShowWelcome()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_welcomeWindow is null)
+        {
+            _welcomeWindow = new WelcomeWindow(this);
+            _welcomeWindow.Closed += (_, _) =>
+            {
+                _welcomeWindow = null;
+                if (!_disposed && !Settings.Current.FirstRunCompleted)
+                {
+                    Settings.Update(s => s.FirstRunCompleted = true);
+                    Log.Info("[accueil] accueil vu");
+                }
+            };
+            _welcomeWindow.Show();
+        }
+
+        _welcomeWindow.Activate();
+    }
+
     // ------------------------------------------------------------------ Menu de la zone de notification
 
     private ContextMenu BuildTrayMenu()
@@ -546,7 +595,7 @@ public sealed class AppHost : IDisposable
             return item;
         }
 
-        Item("Mode édition", "\uE70F", () => EditMode?.Toggle(), EditHotKey.ToString(), EditMode?.IsActive ?? false);
+        Item("Mode édition", "\uE70F", () => EditMode?.Toggle(), EditHotKey.ToDisplayString(), EditMode?.IsActive ?? false);
         Item("Ajouter un widget…", "\uE710", ShowAddPanel);
         Item("Installer un widget…", "\uE896", () =>
         {
@@ -773,6 +822,7 @@ public sealed class AppHost : IDisposable
             _addPanel?.Close();
             _toolbar?.Close();
             _settingsWindow?.Close();
+            _welcomeWindow?.Close(); // fermeture de l'application : l'accueil se réaffichera au prochain lancement
         }
         catch (Exception)
         {

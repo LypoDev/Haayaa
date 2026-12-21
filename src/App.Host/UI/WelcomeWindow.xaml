@@ -1,0 +1,78 @@
+<Window x:Class="Haayaa.Host.UI.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Haayaa.Host.UI"
+        Title="Bienvenue dans Haayaa" Width="660" SizeToContent="Height" MaxHeight="900"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="True"
+        Background="{DynamicResource WindowBackgroundBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <Grid Margin="28,24,28,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Orientation="Horizontal">
+            <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource AccentBrush}">
+                <TextBlock Text="&#xF246;" Style="{StaticResource IconText}" FontSize="24" Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="Heading" Text="Bienvenue dans Haayaa" Style="{StaticResource TitleText}" />
+                <TextBlock Text="Votre bureau devient vivant. Voici ce qui change, et vos choix." Style="{StaticResource MutedText}"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Ce qui change, et les choix (appliqués aussitôt) -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,20,0,0" Focusable="False">
+            <StackPanel>
+                <ui:SettingRow x:Name="WidgetsRow" Glyph="&#xF0E2;" Title="Des widgets sur le fond d'écran" />
+                <ui:SettingRow Glyph="&#xE75B;" Title="Le dock remplace la barre des tâches"
+                               Description="Applications épinglées et ouvertes, réseau, son et horloge. La barre de Windows revient dès que Haayaa s'arrête.">
+                    <CheckBox x:Name="ReplaceToggle" Style="{StaticResource ToggleSwitch}" Click="OnReplaceChanged"
+                              AutomationProperties.Name="Remplacer la barre des tâches" />
+                </ui:SettingRow>
+                <ui:SettingRow Glyph="&#xE765;" Title="La touche Windows ouvre le lanceur"
+                               Description="Vos applications et la recherche, au centre de l'écran, à la place du menu Démarrer.">
+                    <CheckBox x:Name="WinKeyToggle" Style="{StaticResource ToggleSwitch}" Click="OnWinKeyChanged"
+                              AutomationProperties.Name="La touche Windows ouvre le lanceur" />
+                </ui:SettingRow>
+                <ui:SettingRow Glyph="&#xE7E8;" Title="Démarrer avec Windows" Description="Haayaa s'ouvre avec votre session.">
+                    <CheckBox x:Name="StartupToggle" Style="{StaticResource ToggleSwitch}" Click="OnStartupChanged"
+                              AutomationProperties.Name="Démarrer avec Windows" />
+                </ui:SettingRow>
+                <ui:SettingRow Glyph="&#xE895;" Title="Mises à jour automatiques"
+                               Description="Deux minutes après le démarrage puis toutes les 12 heures, Haayaa regarde sur GitHub (github.com) si une nouvelle version existe, et la télécharge. Rien d'autre n'est envoyé.">
+                    <CheckBox x:Name="UpdatesToggle" Style="{StaticResource ToggleSwitch}" Click="OnUpdatesChanged"
+                              AutomationProperties.Name="Mises à jour automatiques" />
+                </ui:SettingRow>
+                <ui:SettingRow Glyph="&#xE753;" Title="Météo en ligne"
+                               Description="Le widget Météo demande les prévisions de la ville choisie (Paris au départ) au service Open&#x2011;Meteo (open-meteo.com). Désactivée, la météo n'accède plus à Internet.">
+                    <CheckBox x:Name="WeatherToggle" Style="{StaticResource ToggleSwitch}" Click="OnWeatherChanged"
+                              AutomationProperties.Name="Météo en ligne" />
+                </ui:SettingRow>
+                <ui:SettingRow Glyph="&#xE72E;" Title="Vie privée"
+                               Description="Ni compte ni statistiques d'utilisation. Les agendas que vous ajoutez sont téléchargés depuis leur lien, et un widget n'accède à Internet que si vous l'y autorisez (Réglages › Widgets)." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" Style="{StaticResource MutedText}" Margin="2,10,0,0" TextWrapping="Wrap"
+                   Text="Tout reste modifiable dans les réglages : icône de Haayaa dans la zone de notification, ou clic droit sur le dock." />
+
+        <DockPanel Grid.Row="3" Margin="0,18,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Click="OnPrivacy" Padding="8,6">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8A7;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Text="Confidentialité et signature" Margin="8,0,0,0" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="StartButton" DockPanel.Dock="Right" Content="C'est parti" Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" IsCancel="True" MinWidth="120" Margin="10,0,0,0" Click="OnStart" />
+            <Button DockPanel.Dock="Right" Content="Ouvrir les réglages" Click="OnOpenSettings" />
+        </DockPanel>
+    </Grid>
+</Window>

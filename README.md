@@ -36,15 +36,15 @@ Gratuit et open source · Windows 10 et 11 (64 bits) · Mises à jour automatiqu
 - **Toujours à leur place** : derrière les icônes du bureau (ou au-dessus, au choix), jamais devant vos fenêtres. Ils
   restent visibles après « Afficher le bureau » (Win+D) et gardent leur position exacte sur chaque écran, même avec
   des échelles différentes.
-- **Mode édition** (Ctrl+Alt+E) : déplacez, redimensionnez, ajoutez ou supprimez des widgets, alignés sur une grille
-  magnétique. La disposition est enregistrée écran par écran.
+- **Mode édition** (Win+Maj+E, ou clic droit sur le dock) : déplacez, redimensionnez, ajoutez ou supprimez des
+  widgets, alignés sur une grille magnétique. La disposition est enregistrée écran par écran.
 - **Interactifs** : cochez une tâche, lancez un minuteur ou mettez la musique en pause, directement sur le bureau.
 
 | Widget | Ce qu'il affiche |
 |---|---|
 | Horloge | L'heure en grand, analogique ou numérique, avec d'autres fuseaux horaires à côté |
 | Météo | Conditions actuelles et prévisions sur 5 jours, pour la ville de votre choix |
-| Calendrier | Le mois en cours, avec les numéros de semaine et les jours fériés français |
+| Calendrier | Le mois en cours, avec les numéros de semaine, les jours fériés français et les événements de vos agendas (Google, Outlook, iCloud…) |
 | Moniteur système | Processeur, mémoire, carte graphique, disques et réseau en temps réel, avec mini-graphiques |
 | Minuteur | Minuteur, chronomètre avec tours et Pomodoro, avec une notification à la fin |
 | Tâches | Une liste de tâches à cocher, à filtrer et à réordonner par glisser-déposer |
@@ -109,7 +109,7 @@ depuis son dossier ou une archive `.zip`.
 > [!NOTE]
 > Haayaa n'est pas encore signé numériquement : au premier lancement, Windows peut afficher « Windows a protégé votre
 > ordinateur ». Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. L'installateur est
-> construit par GitHub Actions à partir de ce dépôt.
+> construit par GitHub Actions à partir de ce dépôt : voir la [Code signing policy](CODE_SIGNING_POLICY.md).
 
 Vous préférez ne rien installer ? Téléchargez la
 [version portable](https://github.com/LypoDev/Haayaa/releases/latest/download/HaayaaApp-win-Portable.zip),
@@ -121,13 +121,16 @@ Windows 11).
 
 ## Prise en main
 
-Au premier lancement, six widgets sont disposés sur l'écran principal et le dock remplace la barre des tâches.
+Au premier lancement, six widgets sont disposés sur l'écran principal et le dock remplace la barre des tâches. Un écran
+d'accueil vous laisse choisir d'emblée : dock, touche Windows, démarrage avec Windows, mises à jour et météo en ligne
+(il se rouvre depuis Réglages › À propos).
 
 | Pour… | Faites… |
 |---|---|
 | Ouvrir les réglages | Cliquez sur l'icône de Haayaa dans la zone de notification (clic droit : menu) |
-| Ajouter, déplacer ou supprimer des widgets | Ctrl+Alt+E, pour passer en mode édition |
+| Ajouter, déplacer ou supprimer des widgets | Win+Maj+E (ou clic droit sur le dock › Mode édition des widgets) |
 | Ouvrir le lanceur d'applications | Touche Windows, ou bouton Démarrer du dock |
+| Voir vos agendas dans le Calendrier | Réglages › Agendas : collez le lien iCal de l'agenda, ou importez un fichier .ics |
 | Retrouver la barre des tâches de Windows | Réglages › Dock › Remplacer la barre des tâches |
 
 ## Mises à jour
@@ -145,8 +148,9 @@ tâches de Windows est rétablie et le lancement avec Windows est retiré. Vos r
 ## Vie privée
 
 Haayaa ne collecte aucune donnée : pas de télémétrie, pas de compte. Il ne se connecte qu'à GitHub, pour les mises à
-jour (désactivable), et à Open-Meteo, pour le widget Météo (la ville que vous choisissez). Un widget n'accède à
-Internet que si vous l'y autorisez.
+jour, à Open-Meteo, pour le widget Météo (la ville que vous choisissez), et aux liens des agendas que vous ajoutez ;
+les mises à jour et la météo se coupent dès l'écran d'accueil. Un widget n'accède à Internet que si vous l'y
+autorisez. Le détail de chaque connexion est dans la [Code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Bon à savoir
 
@@ -175,6 +179,12 @@ dotnet run --project src/App.Host
 
 Une idée, un bug ? [Ouvrez une issue](https://github.com/LypoDev/Haayaa/issues). Les pull requests sont les
 bienvenues : chaque proposition est compilée et testée automatiquement.
+
+## Code signing policy
+
+Les versions sont construites par GitHub Actions à partir de ce dépôt, et approuvées une à une par le mainteneur. La
+[Code signing policy](CODE_SIGNING_POLICY.md) décrit qui construit, relit et approuve les versions, ce que Haayaa
+change sur l'ordinateur et tout ce qu'il échange avec Internet.
 
 ## Licence
 

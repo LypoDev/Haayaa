@@ -33,8 +33,8 @@ public sealed class HotKeyService : IDisposable
         {
             var code = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
             error = code == 1409 // ERROR_HOTKEY_ALREADY_REGISTERED
-                ? $"Le raccourci {gesture} est déjà utilisé par une autre application."
-                : $"Impossible d'enregistrer le raccourci {gesture} (erreur {code}).";
+                ? $"Le raccourci {gesture.ToDisplayString()} est déjà utilisé par une autre application."
+                : $"Impossible d'enregistrer le raccourci {gesture.ToDisplayString()} (erreur {code}).";
             Log.Warn("[raccourci] " + error);
             return false;
         }

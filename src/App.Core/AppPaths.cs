@@ -42,6 +42,12 @@ public sealed class AppPaths
 
     public string CacheDir => Path.Combine(LocalDir, "cache");
 
+    /// <summary>Agendas importés depuis un fichier .ics (copies gardées par Haayaa).</summary>
+    public string CalendarsDir => Path.Combine(RoamingDir, "calendars");
+
+    /// <summary>Dernière version téléchargée des agendas par abonnement (affichage hors ligne).</summary>
+    public string CalendarCacheDir => Path.Combine(CacheDir, "calendars");
+
     public string BuiltInWidgetsDir => Path.Combine(InstallDir, "widgets");
 
     public string RuntimeDir => Path.Combine(InstallDir, "Runtime");

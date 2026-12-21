@@ -106,6 +106,8 @@ public sealed class WidgetScenarioTests
             "--disable-renderer-backgrounding",
         });
 
+        await ImportTestCalendarAsync();
+
         var scenariosDir = Path.Combine(_app.Paths.RuntimeDir, "diagnostics", "scenarios");
         var packages = _app.Catalog.Packages
             .Where(p => p.IsBuiltIn && File.Exists(ScenarioPath(scenariosDir, p)))
@@ -155,6 +157,11 @@ public sealed class WidgetScenarioTests
             _app.CaptureDesktop(_capturePath);
         }
 
+        if (_app.Options.CaptureWidgetsDir is { } captureDir)
+        {
+            await CaptureWidgetsAsync(runs, captureDir);
+        }
+
         foreach (var run in runs)
         {
             run.Widget.Dispose();
@@ -182,6 +189,98 @@ public sealed class WidgetScenarioTests
     }
 
     private static string ScenarioPath(string dir, WidgetPackage p) => Path.Combine(dir, Path.GetFileName(p.RootPath) + ".js");
+
+    /// <summary>Poses supplémentaires capturées après le scénario (dossier du widget → nom, script).</summary>
+    private static readonly Dictionary<string, (string Name, string Script)[]> s_poses = new(StringComparer.Ordinal)
+    {
+        ["calendar"] = new[]
+        {
+            ("jour", "document.querySelector('#month').click(); setTimeout(() => { document.querySelector('#grid .day.today').click(); " +
+                     "document.querySelector('#footer').click(); }, 300); 'ok'"),
+        },
+    };
+
+    /// <summary>
+    /// Rendu de chaque widget (--capture-widgets) : contenu de son WebView2 seul, avec les données d'essai du dossier
+    /// isolé ; ni le bureau ni les autres fenêtres.
+    /// </summary>
+    private static async Task CaptureWidgetsAsync(IEnumerable<Run> runs, string directory)
+    {
+        Directory.CreateDirectory(directory);
+        foreach (var run in runs)
+        {
+            if (run.Widget.CoreWebView2 is not { } web)
+            {
+                continue;
+            }
+
+            var name = Path.GetFileName(run.Package.RootPath);
+            await CaptureAsync(web, Path.Combine(directory, name + ".png"));
+            foreach (var (pose, script) in s_poses.GetValueOrDefault(name, Array.Empty<(string, string)>()))
+            {
+                await web.ExecuteScriptAsync(script);
+                await Task.Delay(1200);
+                await CaptureAsync(web, Path.Combine(directory, $"{name}-{pose}.png"));
+            }
+        }
+    }
+
+    private static async Task CaptureAsync(Microsoft.Web.WebView2.Core.CoreWebView2 web, string path)
+    {
+        try
+        {
+            await using (var file = File.Create(path))
+            {
+                await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, file);
+            }
+
+            Log.Info($"[tests widgets] rendu enregistré : {Path.GetFileName(path)}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[tests widgets] rendu impossible : {Path.GetFileName(path)}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Agenda de test (dossier de données isolé) : trois événements aujourd'hui, dont un hebdomadaire, que le scénario
+    /// du calendrier retrouve dans la grille et dans la liste du jour.
+    /// </summary>
+    private async Task ImportTestCalendarAsync()
+    {
+        var today = DateTime.Today;
+        string Day(DateTime d) => d.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+        var ics = string.Join("\r\n",
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Haayaa//Tests//FR", "X-WR-CALNAME:Agenda de test",
+            "BEGIN:VEVENT", "UID:test-1", "SUMMARY:Réunion de test", "LOCATION:Salle 1",
+            $"DTSTART:{Day(today)}T100000", $"DTEND:{Day(today)}T110000", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:test-2", "SUMMARY:Journée de test",
+            $"DTSTART;VALUE=DATE:{Day(today)}", $"DTEND;VALUE=DATE:{Day(today.AddDays(1))}", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:test-3", "SUMMARY:Hebdo de test",
+            $"DTSTART:{Day(today)}T080000", "DURATION:PT30M", "RRULE:FREQ=WEEKLY;COUNT=3", "END:VEVENT",
+            "END:VCALENDAR", string.Empty);
+        // Agendas d'essai laissés par un passage précédent (tests, rendu) : retirés. Les autres ne sont pas touchés.
+        foreach (var old in _app.Calendars.Sources.Where(s => s.Name is "Agenda de test" or "Agenda d'exemple"))
+        {
+            _app.Calendars.Remove(old.Id);
+        }
+
+        var path = Path.Combine(_app.Paths.CacheDir, "agenda-de-test.ics");
+        try
+        {
+            await File.WriteAllTextAsync(path, ics);
+            var source = await _app.Calendars.ImportAsync(path);
+            Log.Info($"[tests widgets] agenda de test importé ({source.Id})");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("[tests widgets] agenda de test non importé", ex);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     private async Task RunScenarioAsync(Run run)
     {

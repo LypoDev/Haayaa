@@ -15,6 +15,9 @@ public sealed class CommandLineOptions
     /// <summary>Capture le bureau (même masqué) dans un fichier PNG après le démarrage, puis continue.</summary>
     public string? CaptureDesktopPath { get; private set; }
 
+    /// <summary>Tests des widgets : enregistre le rendu de chaque widget (son contenu seul) dans ce dossier.</summary>
+    public string? CaptureWidgetsDir { get; private set; }
+
     /// <summary>Délai avant la capture (secondes).</summary>
     public int CaptureDelaySeconds { get; private set; } = 6;
 
@@ -75,6 +78,9 @@ public sealed class CommandLineOptions
                     break;
                 case "--capture-desktop":
                     o.CaptureDesktopPath = Next();
+                    break;
+                case "--capture-widgets":
+                    o.CaptureWidgetsDir = Next();
                     break;
                 case "--capture-delay":
                     if (int.TryParse(Next(), out var d))

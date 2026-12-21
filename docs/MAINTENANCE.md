@@ -67,6 +67,11 @@ Haayaa.exe entre 71 et 126 Mo de mémoire vive privée (178 à 236 Mo de mémoir
 (ouverture du lanceur et des panneaux). Mesures de référence au repos : [Consommation de
 ressources](README.md#consommation-de-ressources).
 
+Vérification avec la version .NET 10 (même jour, 37 minutes, un relevé toutes les 3 minutes) : Haayaa.exe entre 81
+et 129 Mo de mémoire vive privée (178 à 218 Mo de mémoire validée), 1 277 à 1 399 handles, 29 à 34 threads, 77 à
+78 objets GDI et 90 à 93 objets USER ; avec ses moteurs WebView2, 682 à 757 Mo de mémoire validée. Mêmes ordres de
+grandeur qu'avec .NET 8, sans hausse continue. Reste à faire : une mesure de plusieurs heures sur la version installée.
+
 ## Fichiers à découper
 
 Trois fichiers dépassent 900 lignes. Ils mélangent plusieurs responsabilités et sont les plus risqués à modifier :
@@ -95,14 +100,34 @@ extraire la logique pure dans des classes testées, comme `StartKeyTracker` (tou
 ## Signature de code
 
 L'installateur et les exécutables ne sont pas signés : SmartScreen avertit au premier lancement tant que le fichier
-n'a pas acquis de réputation, et certains antivirus s'en méfient davantage. Pistes à évaluer au moment de choisir
-(prix et conditions changent) :
+n'a pas acquis de réputation, et certains antivirus s'en méfient davantage. La politique publique du projet est dans
+[CODE_SIGNING_POLICY.md](../CODE_SIGNING_POLICY.md) : à tenir à jour (rôles, connexions réseau) à chaque changement.
 
-- [SignPath Foundation](https://signpath.org) : signature gratuite pour les projets open source, sous conditions
-  (licence reconnue par l'OSI, comme la licence MIT de Haayaa ; construction par une CI publique ; examen du projet).
-- Azure Trusted Signing (Microsoft) : abonnement mensuel, vérification d'identité ; pris en charge par `vpk pack`
-  (`--azureTrustedSignFile`).
-- Certificat de signature de code classique, utilisable avec `vpk pack --signParams`.
+**Voie choisie : [SignPath Foundation](https://signpath.org)**, signature gratuite des projets open source
+([conditions](https://signpath.org/terms), relues en décembre 2026) :
 
-La signature s'ajoute dans `build/package.ps1` (paramètres de `vpk pack`) et dans le flux de publication (secrets du
-dépôt).
+- licence reconnue par l'OSI pour tout le code (MIT), aucun composant propriétaire, projet maintenu et déjà publié
+  sous la forme à signer, fonctionnalités décrites sur la page de téléchargement ;
+- binaires construits de façon vérifiable par une CI depuis le dépôt, chaque signature approuvée à la main ;
+- authentification multifacteur pour tous les membres, sur SignPath et sur GitHub ;
+- « Code signing policy » nommée sur la page d'accueil et sur les pages de téléchargement, avec la mention
+  « Free code signing provided by SignPath.io, certificate by SignPath Foundation », les rôles et une déclaration de
+  confidentialité ;
+- un logiciel qui envoie des données à des systèmes que l'utilisateur n'a pas choisis doit le dire dans sa politique
+  de confidentialité, l'afficher à l'installation et permettre de le désactiver : c'est le rôle de l'écran d'accueil
+  (mises à jour, météo en ligne) ;
+- désinstallation fournie, aucun changement du système sans avertissement, pas d'outil de piratage ;
+- réputation vérifiable du projet exigée, acceptation discrétionnaire.
+
+Une fois accepté : ajouter la mention dans CODE_SIGNING_POLICY.md (au présent) et dans les notes de version, puis la
+signature dans `build/package.ps1` (paramètres de signature de `vpk pack`) et dans le flux de publication, selon la
+procédure fournie par SignPath. Les métadonnées des fichiers signés (nom du produit, version) doivent rester
+constantes d'une construction à l'autre.
+
+Autres pistes, si SignPath refuse :
+
+- Azure Artifact Signing (ex-Trusted Signing, Microsoft) : abonnement mensuel, réservé aux particuliers des
+  États-Unis et du Canada au moment de la recherche ; pris en charge par `vpk pack` (`--azureTrustedSignFile`).
+- Certificat Certum « Open Source Code Signing » : environ 25 € par an sur carte à puce, ou 49 € en version cloud
+  (prix de décembre 2026, à vérifier), utilisable avec `vpk pack --signParams`. Un certificat ordinaire (non EV)
+  n'efface pas SmartScreen d'emblée : la réputation s'acquiert avec les téléchargements.

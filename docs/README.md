@@ -41,16 +41,17 @@ couleurs du fond d'écran en option)
 |---|---|
 | Horloge | Numérique ou analogique, secondes, format 12/24 h, date, fuseaux horaires supplémentaires |
 | Moniteur système | Processeur (par cœur), mémoire, carte graphique, activité disque, réseau, mini-graphiques sur 60 s, volumes, batterie |
-| Calendrier | Mois, numéros de semaine ISO, jours fériés français, navigation à la molette |
+| Calendrier | Mois, numéros de semaine ISO, jours fériés français, navigation à la molette ; événements de vos agendas (lien iCal de Google Agenda, Outlook, iCloud… ou fichier .ics) : pastilles de couleur, liste du jour |
 | Minuteur | Minuteur (préréglages, notification), chronomètre avec tours, Pomodoro 25/5/15 |
 | Tâches | Ajout, modification, cases à cocher, filtres, réordonnancement par glisser-déposer |
 | Météo | Open-Meteo (sans clé) : conditions actuelles et 5 jours, ville configurable, °C/°F |
 | Note rapide | Texte enregistré automatiquement, couleurs de papier, taille du texte |
 | Lecteur multimédia | Titre en cours, pochette, progression et commandes (Windows Media Session) |
 
-**Mode édition** (Ctrl+Alt+E ou menu de l'icône de notification) : déplacer et redimensionner les widgets, grille
-magnétique, bouton supprimer, panneau « Ajouter un widget ». Hors mode édition, les widgets restent interactifs
-(boutons, cases à cocher) mais ne bougent pas. La disposition est enregistrée automatiquement, écran par écran.
+**Mode édition** (Win+Maj+E, menu de l'icône de notification ou clic droit sur le dock) : déplacer et redimensionner
+les widgets, grille magnétique, bouton supprimer, panneau « Ajouter un widget ». Hors mode édition, les widgets restent
+interactifs (boutons, cases à cocher) mais ne bougent pas. La disposition est enregistrée automatiquement, écran par
+écran. Un raccourci Ctrl+Alt+touche qui sert à taper un caractère avec AltGr (« € » avec AltGr+E) est refusé.
 
 **Permissions** : à l'installation d'un widget, une boîte de dialogue liste les permissions demandées et vous
 acceptez ou refusez chacune. Les choix restent modifiables dans Réglages › Widgets.
@@ -130,8 +131,9 @@ et renvoient le code de sortie 0 en cas de succès. Le rapport détaillé est é
 
 ## Publier une version
 
-Mettez à jour `<Version>` dans `Directory.Build.props` (version des compilations locales), fusionnez dans `main`,
-puis envoyez l'étiquette de la version :
+Mettez à jour `<Version>` dans `Directory.Build.props` (version des compilations locales), écrivez les nouveautés
+dans `docs/versions/<version>.md` (texte de la publication GitHub, facultatif), fusionnez dans `main`, puis envoyez
+l'étiquette de la version :
 
 ```powershell
 git tag v0.2.0
@@ -143,9 +145,10 @@ git push origin v0.2.0
 
 Le flux [Publication](../.github/workflows/release.yml) vérifie les tests, récupère la version précédente (pour le
 paquet différentiel), construit l'installateur avec `build/package.ps1`, puis crée la publication GitHub avec ses
-fichiers (`HaayaaApp-win-Setup.exe`, `HaayaaApp-win-Portable.zip`, paquets `.nupkg`, `releases.win.json`…). La
-version vient de l'étiquette ; une étiquette avec suffixe (`v0.2.0-beta.1`) crée une préversion. Le flux
-[CI](../.github/workflows/ci.yml) compile et teste chaque envoi sur `main` et chaque demande de fusion.
+fichiers (`HaayaaApp-win-Setup.exe`, `HaayaaApp-win-Portable.zip`, paquets `.nupkg`, `releases.win.json`…), plus
+le widget d'exemple du guide, prêt à installer (`widget-exemple-compteur.zip`). La version vient de l'étiquette ;
+une étiquette avec suffixe (`v0.2.0-beta.1`) crée une préversion. Le flux [CI](../.github/workflows/ci.yml) compile
+et teste chaque envoi sur `main` et chaque demande de fusion.
 
 Pour construire l'installateur sur votre machine (l'outil `vpk` est épinglé dans `dotnet-tools.json`) :
 
@@ -160,12 +163,17 @@ garder votre version compilée : il installe Haayaa et le lance aussitôt. L'ins
 
 ## Utilisation
 
+**Écran d'accueil** — Au premier lancement (et une fois après la mise à jour vers 0.1.1), il présente ce que Haayaa
+change et contacte, avec un interrupteur pour chaque choix, appliqué aussitôt : dock à la place de la barre des tâches,
+touche Windows, démarrage avec Windows, mises à jour automatiques, météo en ligne (accès à Internet du widget Météo).
+Réglages › À propos › Revoir l'accueil le rouvre.
+
 **Icône de notification** (clic gauche : réglages ; clic droit : menu) — Mode édition, Ajouter un widget…,
 Installer un widget…, Widgets au-dessus des icônes, Dock, Recharger les widgets, Réglages…, Quitter.
 
-**Mode édition** — Ctrl+Alt+E (modifiable) ou le menu. Une barre d'outils apparaît en haut de l'écran : faites glisser
-un widget pour le déplacer, sa poignée pour le redimensionner, « × » pour le supprimer. La grille magnétique aligne les
-widgets (taille réglable). Échap ou le raccourci quitte le mode édition.
+**Mode édition** — Win+Maj+E (modifiable), le menu de l'icône ou le clic droit sur le dock. Une barre d'outils
+apparaît en haut de l'écran : faites glisser un widget pour le déplacer, sa poignée pour le redimensionner, « × » pour
+le supprimer. La grille magnétique aligne les widgets (taille réglable). Échap ou le raccourci quitte le mode édition.
 
 **Réglages**
 - Général : démarrer avec Windows, position des widgets (derrière ou au-dessus des icônes), économie de mémoire des
@@ -176,8 +184,14 @@ widgets (taille réglable). Échap ou le raccourci quitte le mode édition.
 - Widgets : widgets installés, permissions de chacun, installation (dossier ou archive .zip), désinstallation.
 - Mode édition : raccourci clavier, grille magnétique.
 - Dock : voir ci-dessous.
+- Agendas : agendas affichés par le widget Calendrier. « S'abonner » avec le lien iCal d'un agenda (Google Agenda :
+  Paramètres de l'agenda › « Adresse secrète au format iCal » ; Outlook : Paramètres › Calendrier › Calendriers
+  partagés › Publier un calendrier › lien ICS ; iCloud : agenda partagé en « Calendrier public »), ou « Importer un
+  fichier .ics » (copie figée : préférez le lien pour suivre les changements). Couleur (clic sur la pastille),
+  affichage, actualisation et retrait de chaque agenda. Les abonnements sont actualisés au démarrage puis toutes
+  les heures ; la dernière version reste affichée hors ligne.
 - À propos : version, mises à jour (rechercher, redémarrer et installer, recherche automatique), lien vers le code
-  source, informations système.
+  source, écran d'accueil, informations système.
 
 ## Dock et barre des tâches
 
@@ -265,9 +279,10 @@ src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --restore-taskbar
 | `%APPDATA%\Haayaa\widgets\` | Widgets tiers installés |
 | `%APPDATA%\Haayaa\dock\` | Copies des raccourcis épinglés au dock |
 | `%APPDATA%\Haayaa\launcher.json` | Accueil du lanceur : applications épinglées et groupes |
+| `%APPDATA%\Haayaa\calendars\` | Agendas importés depuis un fichier .ics (copies) |
 | `%LOCALAPPDATA%\Haayaa\logs\` | Journaux (un fichier par jour) |
 | `%LOCALAPPDATA%\Haayaa\WebView2\` | Profils WebView2 isolés des widgets |
-| `%LOCALAPPDATA%\Haayaa\cache\` | Fichiers temporaires (préparation de l'installation des widgets) |
+| `%LOCALAPPDATA%\Haayaa\cache\` | Fichiers temporaires (préparation de l'installation des widgets), dernière version des agendas par abonnement (`calendars\`) |
 | `%LOCALAPPDATA%\Haayaa\taskbar-state.json` | État d'origine de la barre des tâches, présent seulement pendant son remplacement par le dock |
 | `%LOCALAPPDATA%\HaayaaApp\` | Version installée : application (`current\`), programme de mise à jour, versions téléchargées |
 
@@ -361,11 +376,16 @@ quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il di
   vérifiés (pas d'écriture hors du dossier cible), permissions confirmées par l'utilisateur.
 - Les widgets intégrés reçoivent leurs permissions par défaut (ils font partie de l'application) ; vous pouvez les
   retirer dans Réglages › Widgets.
-- La météo n'envoie que les coordonnées de la ville choisie à Open-Meteo.
+- La météo n'envoie que les coordonnées de la ville choisie à Open-Meteo (et le texte d'une recherche de ville) ;
+  l'interrupteur « Météo en ligne » de l'écran d'accueil lui retire l'accès à Internet.
+- Les agendas par abonnement sont téléchargés par Haayaa depuis le lien que vous avez collé (et uniquement lui) ; ce
+  lien, souvent secret, reste dans `settings.json` : les widgets ne voient que les événements, et le journal ne garde
+  que le nom du serveur.
 - La recherche de mises à jour (version installée uniquement, désactivable) interroge l'API de GitHub
   (`api.github.com`) puis télécharge les fichiers de la publication (`github.com`) : sans compte ni identifiant, GitHub
   ne voit que l'adresse IP, comme pour toute page web.
-- Aucune autre donnée ne quitte l'ordinateur : pas de télémétrie.
+- Aucune autre donnée ne quitte l'ordinateur : pas de télémétrie. Le détail est dans la
+  [Code signing policy](../CODE_SIGNING_POLICY.md).
 
 ## Consommation de ressources
 
@@ -395,6 +415,7 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 | `--test-clock` | Affiche une horloge de test sur chaque écran (vérification de la phase 1) |
 | `--capture-desktop <png>` | Capture le bureau (fenêtre `Progman`) après `--capture-delay <s>` secondes (6 par défaut) |
 | `--capture-screen` | Avec `--capture-desktop` : capture aussi l'écran réel, un fichier par écran |
+| `--capture-widgets <dossier>` | Avec `--widget-tests` : enregistre le rendu de chaque widget testé (son contenu seul, données d'essai) |
 | `--capture-dock <png>` | Enregistre une image du dock après le délai de capture, et une image de chacun de ses panneaux (`<png>-tray.png`, `-network`, `-sound`, `-battery`) |
 | `--open-launcher <s>` | Ouvre le lanceur après `s` secondes (comme le bouton Démarrer), journalise son état puis le referme |
 | `--simulate-reattach <s>` | Simule un redémarrage de l'Explorateur après `s` secondes |
@@ -413,7 +434,7 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 - **« Impossible de vérifier les mises à jour »** : pas de connexion, dépôt privé ou limite de requêtes de GitHub
   atteinte (60 par heure et par adresse IP). Nouvel essai 12 heures plus tard, ou avec le bouton Rechercher ; le
   journal en donne la raison (lignes `[mises à jour]`).
-- **Le raccourci Ctrl+Alt+E ne marche pas** : il est peut-être utilisé par une autre application ; changez-le dans
+- **Le raccourci Win+Maj+E ne marche pas** : il est peut-être utilisé par une autre application ; changez-le dans
   Réglages › Mode édition (une notification signale l'échec au démarrage).
 - **Barre des tâches restée en masquage automatique** (Haayaa et son gardien arrêtés brutalement pendant le
   remplacement : l'Explorateur réaffiche aussitôt sa barre, mais elle reste en masquage automatique) : relancez
@@ -435,6 +456,9 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 ## Limites connues
 
 - Le dock s'affiche sur l'écran principal uniquement.
+- Agendas : lecture seule, par lien iCal ou fichier .ics (pas de connexion à un compte Google ou Microsoft). Google
+  Agenda et Outlook ne mettent à jour leur lien iCal que de temps en temps (parfois plusieurs heures) : un événement
+  tout juste créé peut tarder à apparaître.
 - Haayaa n'est pas signé numériquement : SmartScreen avertit au lancement de l'installateur tant qu'il n'a pas
   acquis de réputation (voir [MAINTENANCE.md](MAINTENANCE.md)).
 - Quand la fenêtre active appartient à une application lancée en administrateur, la touche Windows ouvre le menu

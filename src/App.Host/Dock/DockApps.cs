@@ -45,7 +45,17 @@ public sealed class ResolvedPin
     {
         if (AppId is not null && w.AppUserModelId is not null)
         {
-            return string.Equals(AppId, w.AppUserModelId, StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(AppId, w.AppUserModelId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // Identifiants déclarés différents (profils d'un même navigateur…) : applications distinctes. Celui du
+            // paquet, lui, n'empêche pas un raccourci vers le même exécutable de reconnaître la fenêtre.
+            if (!w.AppUserModelIdFromPackage)
+            {
+                return false;
+            }
         }
 
         return TargetPath is not null && w.ProcessPath is not null &&

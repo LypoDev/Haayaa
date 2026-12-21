@@ -50,6 +50,10 @@ try {
         throw "Version invalide : '$Version' (attendu : x.y.z ou x.y.z-suffixe)"
     }
 
+    # Notes de version (texte de la publication GitHub) : docs/versions/<version>.md, si le fichier existe.
+    $notes = Join-Path $root "docs/versions/$Version.md"
+    $notesArgs = if (Test-Path $notes) { @('--releaseNotes', $notes) } else { @() }
+
     $publishDir = Join-Path $root 'artifacts/publish'
     if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
     if ($Clean -and (Test-Path $OutputDir)) { Remove-Item $OutputDir -Recurse -Force }
@@ -69,7 +73,8 @@ try {
             --icon src/App.Host/Assets/app.ico `
             --framework webview2 `
             --runtime win-x64 `
-            --outputDir $OutputDir
+            --outputDir $OutputDir `
+            @notesArgs
     }
 
     Write-Host "Paquet prêt : $(Resolve-Path $OutputDir)" -ForegroundColor Green

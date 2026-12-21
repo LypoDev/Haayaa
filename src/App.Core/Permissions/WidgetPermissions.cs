@@ -27,6 +27,9 @@ public static class WidgetPermissions
     /// <summary>Lecture de la session multimédia en cours et contrôle de la lecture.</summary>
     public const string Media = "media";
 
+    /// <summary>Lecture des événements des agendas ajoutés dans Haayaa (Réglages › Agendas).</summary>
+    public const string CalendarsRead = "calendars.read";
+
     private static readonly Dictionary<string, PermissionInfo> s_infos = new(StringComparer.Ordinal)
     {
         [SystemRead] = new(SystemRead, "Informations système",
@@ -47,10 +50,13 @@ public static class WidgetPermissions
         [Media] = new(Media, "Contrôle multimédia",
             "Voir le titre en cours de lecture (toutes applications) et contrôler la lecture : lecture/pause, suivant, précédent.",
             "\uE8D6", true),
+        [CalendarsRead] = new(CalendarsRead, "Vos agendas",
+            "Lire les événements des agendas que vous avez ajoutés dans Haayaa (titre, horaires, lieu). Le widget ne voit pas leurs adresses.",
+            "\uE787", true),
     };
 
     /// <summary>Toutes les permissions connues, dans l'ordre d'affichage.</summary>
-    public static IReadOnlyList<string> All { get; } = new[] { SystemRead, Network, Storage, ThemeRead, Notifications, Media };
+    public static IReadOnlyList<string> All { get; } = new[] { SystemRead, Network, Storage, ThemeRead, Notifications, Media, CalendarsRead };
 
     public static bool IsKnown(string permission) => s_infos.ContainsKey(permission);
 

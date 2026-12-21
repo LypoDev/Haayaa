@@ -67,7 +67,7 @@ public sealed class EditModeController : IEditActions, IDisposable
     public bool IsActive { get; private set; }
 
     /// <summary>Raccourci affiché dans les indications (mis à jour par l'application).</summary>
-    public string HotKeyText { get; set; } = "Ctrl+Alt+E";
+    public string HotKeyText { get; set; } = "Win+Maj+E";
 
     /// <summary>Le mode édition a été activé (true) ou quitté (false).</summary>
     public event Action<bool>? ActiveChanged;

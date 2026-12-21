@@ -23,10 +23,14 @@ l'utilisateur a accordées.
 Le dossier [`examples/compteur`](examples/compteur) contient un widget complet : un compteur enregistré entre deux
 sessions et l'utilisation du processeur.
 
-1. Ouvrez Réglages › Widgets › **Installer un widget…** (ou menu de l'icône de notification › Installer un widget…)
-   et choisissez `docs/examples/compteur/manifest.json`.
-2. Acceptez ou refusez les permissions demandées (`storage`, `system.read`).
-3. Ajoutez le widget depuis le panneau « Ajouter un widget » (mode édition).
+1. Téléchargez
+   [widget-exemple-compteur.zip](https://github.com/LypoDev/Haayaa/releases/latest/download/widget-exemple-compteur.zip),
+   publié avec chaque version (ou prenez le dossier `docs/examples/compteur` d'une copie du dépôt).
+2. Ouvrez Réglages › Widgets › **Installer un widget…** (ou menu de l'icône de notification › Installer un widget…)
+   et choisissez l'archive (ou le `manifest.json` du dossier).
+3. Acceptez ou refusez les permissions demandées (`storage`, `system.read`).
+4. Ajoutez le widget depuis le panneau « Ajouter un widget » (mode édition), ou avec « Ajouter au bureau » dans
+   Réglages › Widgets.
 
 Pour développer, modifiez ensuite les fichiers du widget installé, dans `%APPDATA%\Haayaa\widgets\exemple.compteur\`,
 puis menu › **Recharger les widgets** : les fichiers sont relus (pas de cache). Activez le mode développeur
@@ -130,6 +134,7 @@ IndexedDB : propre à chaque instance) et utiliser `app.log`, `app.permissions` 
 | `theme.read` | Couleurs du fond d'écran | `app.theme.get()` et la palette `--app-palette-*` extraite du fond d'écran |
 | `notifications` | Notifications | `app.notifications` : notifications immédiates ou programmées (7 jours au plus) |
 | `media` | Contrôle multimédia | `app.media` : titre en cours, pochette, commandes lecture/pause/suivant/précédent |
+| `calendars.read` | Vos agendas | `app.calendars` : événements des agendas que l'utilisateur a ajoutés dans Haayaa (lien iCal ou fichier .ics) ; jamais leurs adresses |
 
 L'utilisateur accepte ou refuse **chaque** permission à l'installation, et peut changer d'avis ensuite (le widget est
 alors rechargé). Un appel sans la permission échoue avec l'erreur `permission_denied`, vérifiée par l'application et
@@ -228,6 +233,25 @@ const m = await app.media.get(); // null si aucune lecture en cours
 const stop = app.media.subscribe((m) => render(m));
 await app.media.control('playPause'); // play, pause, playPause, next, previous, stop
 ```
+
+### `app.calendars` — permission `calendars.read`
+
+Les agendas sont ajoutés par l'utilisateur dans **Réglages › Agendas** (lien iCal de Google Agenda, Outlook, iCloud…,
+ou fichier .ics), et Haayaa les télécharge lui-même : un widget lit les événements, sans voir les adresses (souvent
+secrètes) ni pouvoir en ajouter.
+
+```js
+const calendars = await app.calendars.list();
+// [{ id, name, color: '#4F8CFF', visible, events, updated: '2026-12-21T14:05:00', error: false }]
+const events = await app.calendars.events('2026-12-01', '2027-01-01'); // fin exclue, 400 jours au plus
+// [{ title, location, start: '2026-12-24T18:30:00', end, allDay, calendar: id, color }] — heures locales, triées ;
+// journée entière : start et end à minuit, end exclu. Répétitions, exceptions et fuseaux horaires déjà appliqués.
+const stop = app.calendars.subscribe((list) => reload()); // agenda ajouté, retiré ou actualisé
+await app.calendars.manage(); // ouvre Réglages › Agendas (au plus une fois toutes les 2 secondes)
+```
+
+Les dates s'analysent avec `new Date(event.start)` (format local, sans fuseau). `events()` accepte aussi des objets
+`Date` (seule la date compte).
 
 ### Journal
 

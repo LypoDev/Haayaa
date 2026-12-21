@@ -5,10 +5,16 @@ namespace Haayaa.Native.Taskbar;
 
 /// <summary>Fenêtre d'application telle que la barre des tâches de Windows l'afficherait.</summary>
 /// <param name="ProcessPath">Exécutable de l'application (pour une application du Store : celui de l'application, pas d'ApplicationFrameHost).</param>
-/// <param name="AppUserModelId">Identifiant d'application explicite (regroupement), s'il existe.</param>
-public sealed record TaskWindow(IntPtr Handle, string Title, uint ProcessId, string? ProcessPath, string? AppUserModelId, bool IsMinimized)
+/// <param name="AppUserModelId">
+/// Identifiant d'application (regroupement) : celui que déclare la fenêtre, sinon celui que le processus tient de son
+/// paquet (application du Store ou MSIX), comme le fait la barre des tâches. Null pour un programme de bureau classique
+/// qui n'en déclare pas.
+/// </param>
+/// <param name="AppUserModelIdFromPackage">L'identifiant vient du paquet du processus, pas de la fenêtre.</param>
+public sealed record TaskWindow(IntPtr Handle, string Title, uint ProcessId, string? ProcessPath, string? AppUserModelId, bool IsMinimized,
+    bool AppUserModelIdFromPackage = false)
 {
-    /// <summary>Clé de regroupement : identifiant d'application explicite, sinon chemin de l'exécutable.</summary>
+    /// <summary>Clé de regroupement : identifiant d'application (fenêtre ou paquet), sinon chemin de l'exécutable.</summary>
     public string GroupKey => AppUserModelId is { Length: > 0 } id
         ? "aumid:" + id.ToLowerInvariant()
         : "path:" + (ProcessPath ?? "pid:" + ProcessId).ToLowerInvariant();
@@ -78,7 +84,7 @@ public static class TaskbarWindows
     {
         User32.GetWindowThreadProcessId(hwnd, out var pid);
         var path = Kernel32.GetProcessImagePath(pid);
-        var aumid = GetAppUserModelId(hwnd);
+        var appPid = pid;
 
         // Application du Store : le cadre appartient à ApplicationFrameHost.exe, l'application réelle à la CoreWindow enfant.
         if (path is not null && path.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
@@ -86,11 +92,22 @@ public static class TaskbarWindows
             var corePid = FindCoreWindowProcess(hwnd, pid);
             if (corePid != 0)
             {
+                appPid = corePid;
                 path = Kernel32.GetProcessImagePath(corePid) ?? path;
             }
         }
 
-        return new TaskWindow(hwnd, User32.GetWindowTitle(hwnd), pid, path, aumid, User32.IsIconic(hwnd));
+        // Identifiant déclaré par la fenêtre, sinon celui du paquet : une application MSIX (Claude…) n'en déclare
+        // souvent aucun sur ses fenêtres, et la barre des tâches la reconnaît alors par l'identité de son processus.
+        var aumid = GetAppUserModelId(hwnd);
+        var fromPackage = false;
+        if (aumid is null && Kernel32.GetPackageAppUserModelId(appPid) is { } packageAumid)
+        {
+            aumid = packageAumid;
+            fromPackage = true;
+        }
+
+        return new TaskWindow(hwnd, User32.GetWindowTitle(hwnd), pid, path, aumid, User32.IsIconic(hwnd), fromPackage);
     }
 
     /// <summary>Identifiant d'application (System.AppUserModel.ID) d'une fenêtre, s'il a été défini.</summary>

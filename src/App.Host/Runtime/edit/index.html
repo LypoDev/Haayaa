@@ -49,7 +49,7 @@
     <span class="dot"></span><b>Mode édition</b><span class="sep"></span>
     <span>Glissez un widget pour le déplacer, son coin <b>↘</b> pour le redimensionner</span><span class="sep"></span>
     <span><kbd>Alt</kbd> sans aimantation</span><span class="sep"></span>
-    <span><kbd>Échap</kbd> ou <kbd id="hotkey">Ctrl+Alt+E</kbd> pour terminer</span>
+    <span><kbd>Échap</kbd> ou <kbd id="hotkey">Win+Maj+E</kbd> pour terminer</span>
   </div>
   <div class="toast" id="toast"></div>
 <script>
@@ -79,7 +79,7 @@
     const major = $('major');
     major.style.backgroundSize = M + 'px ' + M + 'px';
     major.style.backgroundPosition = (-(((a.x % M) + M) % M) - M / 2) + 'px ' + (-(((a.y % M) + M) % M) - M / 2) + 'px';
-    $('hotkey').textContent = state.hotkey || 'Ctrl+Alt+E';
+    $('hotkey').textContent = state.hotkey || 'Win+Maj+E';
     $('hint').style.display = state.showHint === false ? 'none' : 'flex';
   }
 

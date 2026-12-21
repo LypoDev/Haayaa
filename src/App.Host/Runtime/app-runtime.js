@@ -290,12 +290,31 @@
       subscribe: (cb, onError) => subscribe('media', 'media.update', cb, onError),
     }),
 
+    calendars: freeze({
+      /** Agendas ajoutés dans Haayaa : id, name, color, visible, events, updated, error (permission calendars.read). */
+      list: () => call('calendars.list'),
+      /** Événements entre deux dates locales (« 2026-12-01 », fin exclue, 400 jours au plus), triés. */
+      events: (from, to) => call('calendars.events', { from: localDate(from), to: localDate(to) }),
+      /** Appelé quand un agenda est ajouté, retiré ou actualisé (reçoit la liste des agendas). */
+      subscribe: (cb, onError) => subscribe('calendars', 'calendars.update', cb, onError),
+      /** Ouvre Réglages › Agendas, où l'utilisateur ajoute un lien iCal ou un fichier .ics. */
+      manage: () => call('calendars.manage'),
+    }),
+
     /** Écrit dans le journal de l'application. */
     log: (...args) => call('log', { level: 'info', message: args.map((a) => (typeof a === 'string' ? a : safeJson(a))).join(' ') }).catch(() => {}),
   });
 
   function safeJson(v) {
     try { return JSON.stringify(v); } catch { return String(v); }
+  }
+
+  /** Date locale « 2026-12-01 » (accepte aussi un objet Date). */
+  function localDate(v) {
+    if (v instanceof Date && !isNaN(v)) {
+      return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+    }
+    return String(v);
   }
 
   Object.defineProperty(window, 'app', { value: app, writable: false, configurable: false, enumerable: true });

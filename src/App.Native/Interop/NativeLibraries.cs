@@ -112,6 +112,45 @@ public static class Kernel32
     [DllImport(Dll)]
     public static extern uint GetCurrentThreadId();
 
+    [DllImport(Dll, CharSet = CharSet.Unicode, EntryPoint = "GetApplicationUserModelId")]
+    private static extern int GetApplicationUserModelIdNative(IntPtr hProcess, ref uint length, StringBuilder? applicationUserModelId);
+
+    /// <summary>
+    /// Identifiant d'application (AUMID) que le processus tient de son paquet (application du Store ou MSIX, comme
+    /// Claude), ou null pour un programme de bureau classique (APPMODEL_ERROR_NO_APPLICATION) ou inaccessible.
+    /// </summary>
+    public static string? GetPackageAppUserModelId(uint pid)
+    {
+        const int ERROR_INSUFFICIENT_BUFFER = 122;
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (h == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            uint length = 256; // APPLICATION_USER_MODEL_ID_MAX_LENGTH vaut 130
+            var sb = new StringBuilder((int)length);
+            var rc = GetApplicationUserModelIdNative(h, ref length, sb);
+            if (rc == ERROR_INSUFFICIENT_BUFFER && length is > 0 and < 4096)
+            {
+                sb = new StringBuilder((int)length);
+                rc = GetApplicationUserModelIdNative(h, ref length, sb);
+            }
+
+            return rc == 0 && sb.Length > 0 ? sb.ToString() : null;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return null;
+        }
+        finally
+        {
+            CloseHandle(h);
+        }
+    }
+
     /// <summary>Chemin complet de l'exécutable d'un processus (null si inaccessible).</summary>
     public static string? GetProcessImagePath(uint pid)
     {

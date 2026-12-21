@@ -77,3 +77,14 @@ jobs:
           dotnet vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --outputDir artifacts/Releases `
               --publish --releaseName "Haayaa $env:VERSION" --tag $env:TAG @pre
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Exemple de widget
+        # Widget du guide (docs/examples/compteur), prêt à installer : Réglages › Widgets › Installer un widget…
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          Compress-Archive -Path docs/examples/compteur -DestinationPath artifacts/widget-exemple-compteur.zip -Force
+          gh release upload $env:TAG artifacts/widget-exemple-compteur.zip --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -14,7 +14,7 @@ public enum HotKeyModifiers
 }
 
 /// <summary>
-/// Raccourci clavier global, par exemple « Ctrl+Alt+E » : des modificateurs et une touche
+/// Raccourci clavier global, par exemple « Win+Shift+E » : des modificateurs et une touche
 /// (code de touche virtuelle Windows). Au moins Ctrl, Alt ou Win est exigé pour ne pas capturer
 /// une touche ordinaire dans toutes les applications.
 /// </summary>
@@ -147,7 +147,20 @@ public readonly record struct HotKeyGesture(HotKeyModifiers Modifiers, int Virtu
     public static bool IsModifierKey(int vk) =>
         vk is 0x10 or 0x11 or 0x12 or 0x5B or 0x5C or >= 0xA0 and <= 0xA5;
 
-    public override string ToString()
+    /// <summary>
+    /// Vrai si le raccourci se tape avec Ctrl+Alt sans Win : Windows traite AltGr comme Ctrl+Alt, et sur un clavier
+    /// qui en a une (français, allemand…) un tel raccourci peut empêcher de taper un caractère (« € » avec AltGr+E).
+    /// </summary>
+    public bool UsesAltGr =>
+        Modifiers.HasFlag(HotKeyModifiers.Control) && Modifiers.HasFlag(HotKeyModifiers.Alt) && !Modifiers.HasFlag(HotKeyModifiers.Win);
+
+    /// <summary>Forme enregistrée dans les réglages (« Win+Shift+E »), dans l'ordre habituel de Windows.</summary>
+    public override string ToString() => Format("Shift");
+
+    /// <summary>Texte affiché à l'utilisateur (« Win+Maj+E »).</summary>
+    public string ToDisplayString() => Format("Maj");
+
+    private string Format(string shiftName)
     {
         if (VirtualKey == 0)
         {
@@ -155,6 +168,11 @@ public readonly record struct HotKeyGesture(HotKeyModifiers Modifiers, int Virtu
         }
 
         var parts = new List<string>(5);
+        if (Modifiers.HasFlag(HotKeyModifiers.Win))
+        {
+            parts.Add("Win");
+        }
+
         if (Modifiers.HasFlag(HotKeyModifiers.Control))
         {
             parts.Add("Ctrl");
@@ -167,12 +185,7 @@ public readonly record struct HotKeyGesture(HotKeyModifiers Modifiers, int Virtu
 
         if (Modifiers.HasFlag(HotKeyModifiers.Shift))
         {
-            parts.Add("Shift");
-        }
-
-        if (Modifiers.HasFlag(HotKeyModifiers.Win))
-        {
-            parts.Add("Win");
+            parts.Add(shiftName);
         }
 
         parts.Add(KeyName(VirtualKey));

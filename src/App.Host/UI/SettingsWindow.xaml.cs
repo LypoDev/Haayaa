@@ -5,12 +5,14 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Haayaa.Core;
+using Haayaa.Core.Calendars;
 using Haayaa.Core.Input;
 using Haayaa.Core.Permissions;
 using Haayaa.Core.Settings;
 using Haayaa.Core.Theme;
 using Haayaa.Core.Widgets;
 using Haayaa.Host.Services;
+using Haayaa.Native.Input;
 // WPF (.NET 9+) définit aussi Window.ThemeMode, qui masque le type du réglage dans une fenêtre : alias explicite.
 using AppThemeMode = Haayaa.Core.Settings.ThemeMode;
 
@@ -72,6 +74,69 @@ public sealed class InstalledWidgetItem
     public Visibility UninstallVisibility { get; }
 }
 
+/// <summary>Agenda, tel qu'affiché dans Réglages › Agendas.</summary>
+public sealed class CalendarItem
+{
+    public CalendarItem(CalendarStatus status)
+    {
+        var source = status.Source;
+        Id = source.Id;
+        Name = source.Name;
+        Visible = source.Visible;
+        ColorBrush = ParseBrush(source.Color);
+        var parts = new List<string>
+        {
+            source.Url is null ? "Fichier importé" : "Abonnement · " + CalendarAddress.Host(source.Url),
+            status.EventCount == 1 ? "1 événement" : $"{status.EventCount} événements",
+        };
+        if (status.Refreshing)
+        {
+            parts.Add("actualisation…");
+        }
+        else if (status.UpdatedAt is { } updated && source.Url is not null)
+        {
+            parts.Add(updated.Date == DateTime.Today ? $"actualisé à {updated:HH:mm}" : $"actualisé le {updated:dd/MM} à {updated:HH:mm}");
+        }
+
+        Meta = string.Join(" · ", parts);
+        Error = status.Error;
+        CanRefresh = !status.Refreshing;
+        RefreshVisibility = source.Url is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public string Id { get; }
+
+    public string Name { get; }
+
+    public string Meta { get; }
+
+    public string? Error { get; }
+
+    public Visibility ErrorVisibility => Error is null ? Visibility.Collapsed : Visibility.Visible;
+
+    public bool Visible { get; }
+
+    public bool CanRefresh { get; }
+
+    public Visibility RefreshVisibility { get; }
+
+    public Brush ColorBrush { get; }
+
+    private static Brush ParseBrush(string color)
+    {
+        try
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            brush.Freeze();
+            return brush;
+        }
+        catch (FormatException)
+        {
+            return Brushes.SteelBlue;
+        }
+    }
+}
+
 /// <summary>Fenêtre des réglages (enregistrés automatiquement dans settings.json).</summary>
 public partial class SettingsWindow : Window
 {
@@ -94,6 +159,7 @@ public partial class SettingsWindow : Window
         BuildAccentSwatches();
         LoadValues();
         LoadWidgets();
+        LoadCalendars();
         LoadAbout();
 
         _settings.Changed += OnSettingsChanged;
@@ -102,9 +168,11 @@ public partial class SettingsWindow : Window
         _app.Widgets.InstancesChanged += OnCatalogChanged;
         _app.Theme.Changed += OnThemeChanged;
         _app.Updates.Changed += RefreshUpdates;
+        _app.Calendars.Changed += LoadCalendars;
         Closed += (_, _) =>
         {
             _settings.Changed -= OnSettingsChanged;
+            _app.Calendars.Changed -= LoadCalendars;
             _app.Updates.Changed -= RefreshUpdates;
             _app.Catalog.Changed -= OnCatalogChanged;
             _app.Permissions.Changed -= OnPermissionsChanged;
@@ -116,7 +184,7 @@ public partial class SettingsWindow : Window
         ShowPage(page ?? "General");
     }
 
-    /// <summary>Affiche une page (« General », « Appearance », « Widgets », « Edit », « Dock », « About »).</summary>
+    /// <summary>Affiche une page (« General », « Appearance », « Widgets », « Edit », « Dock », « Calendars », « About »).</summary>
     public void ShowPage(string page)
     {
         foreach (ListBoxItem item in Nav.Items)
@@ -139,6 +207,7 @@ public partial class SettingsWindow : Window
         WidgetsPage.Visibility = tag == "Widgets" ? Visibility.Visible : Visibility.Collapsed;
         EditPage.Visibility = tag == "Edit" ? Visibility.Visible : Visibility.Collapsed;
         DockPage.Visibility = tag == "Dock" ? Visibility.Visible : Visibility.Collapsed;
+        CalendarsPage.Visibility = tag == "Calendars" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = tag == "About" ? Visibility.Visible : Visibility.Collapsed;
         ContentScroll.ScrollToTop();
     }
@@ -177,7 +246,7 @@ public partial class SettingsWindow : Window
             PalettePreview.ItemsSource = _app.Wallpaper.PrimaryPalette
                 .Take(6).Select(c => new SolidColorBrush(UiTheme.ToColor(c.Color))).ToList();
 
-            HotKeyBox.Text = CurrentHotKey().ToString();
+            HotKeyBox.Text = CurrentHotKey().ToDisplayString();
             SnapToggle.IsChecked = s.Edit.SnapToGrid;
             GridSlider.Value = s.Edit.GridSize;
             GridText.Text = $"{s.Edit.GridSize} px";
@@ -349,6 +418,8 @@ public partial class SettingsWindow : Window
     private void OnAutoUpdateChanged(object sender, RoutedEventArgs e) =>
         _settings.Update(s => s.General.CheckForUpdates = AutoUpdateToggle.IsChecked == true);
 
+    private void OnShowWelcome(object sender, RoutedEventArgs e) => _app.ShowWelcome();
+
     private void OnOpenRepository(object sender, RoutedEventArgs e)
     {
         try
@@ -473,6 +544,141 @@ public partial class SettingsWindow : Window
         LoadWidgets();
     }
 
+    // ------------------------------------------------------------------ Agendas
+
+    private void LoadCalendars()
+    {
+        var items = _app.Calendars.Statuses.Select(s => new CalendarItem(s)).ToList();
+        CalendarList.ItemsSource = items;
+        CalendarsEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshCalendarsButton.IsEnabled = items.Any(i => i.RefreshVisibility == Visibility.Visible && i.CanRefresh);
+    }
+
+    private void ShowCalendarStatus(string text, bool error)
+    {
+        CalendarStatusText.Text = text;
+        CalendarStatusText.SetResourceReference(TextBlock.ForegroundProperty, error ? "DangerBrush" : "TextMutedBrush");
+        CalendarStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void OnCalendarUrlChanged(object sender, TextChangedEventArgs e) =>
+        CalendarUrlHint.Visibility = CalendarUrlBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnCalendarUrlKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            OnSubscribeCalendar(sender, e);
+        }
+    }
+
+    private async void OnSubscribeCalendar(object sender, RoutedEventArgs e)
+    {
+        if (!SubscribeButton.IsEnabled)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(CalendarUrlBox.Text))
+        {
+            ShowCalendarStatus("Collez d'abord le lien iCal de l'agenda.", error: true);
+            CalendarUrlBox.Focus();
+            return;
+        }
+
+        SubscribeButton.IsEnabled = false;
+        CalendarUrlBox.IsEnabled = false;
+        ShowCalendarStatus("Téléchargement de l'agenda…", error: false);
+        try
+        {
+            var source = await _app.Calendars.SubscribeAsync(CalendarUrlBox.Text);
+            CalendarUrlBox.Clear();
+            ShowCalendarStatus($"« {source.Name} » ajouté : ses événements apparaissent dans le widget Calendrier.", error: false);
+        }
+        catch (Exception ex) when (ex is CalendarException or System.Net.Http.HttpRequestException or TaskCanceledException
+                                       or System.IO.IOException or UnauthorizedAccessException)
+        {
+            ShowCalendarStatus(ex switch
+            {
+                CalendarException => ex.Message,
+                TaskCanceledException => "Le serveur de l'agenda ne répond pas. Réessayez plus tard.",
+                System.Net.Http.HttpRequestException => "Connexion impossible : vérifiez le lien et votre connexion à Internet.",
+                _ => "Enregistrement impossible : " + ex.Message,
+            }, error: true);
+        }
+        finally
+        {
+            SubscribeButton.IsEnabled = true;
+            CalendarUrlBox.IsEnabled = true;
+        }
+    }
+
+    private async void OnImportCalendar(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Importer un agenda",
+            Filter = "Agenda iCalendar (*.ics)|*.ics|Tous les fichiers (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var source = await _app.Calendars.ImportAsync(dialog.FileName);
+            ShowCalendarStatus($"« {source.Name} » importé : ses événements apparaissent dans le widget Calendrier. " +
+                               "Pour suivre les changements de l'agenda, préférez son lien iCal.", error: false);
+        }
+        catch (Exception ex) when (ex is CalendarException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            ShowCalendarStatus(ex is CalendarException ? ex.Message : "Lecture impossible : " + ex.Message, error: true);
+        }
+    }
+
+    private async void OnRefreshCalendars(object sender, RoutedEventArgs e) => await _app.Calendars.RefreshAsync();
+
+    private async void OnRefreshCalendar(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is CalendarItem item)
+        {
+            await _app.Calendars.RefreshAsync(item.Id);
+        }
+    }
+
+    private void OnCalendarVisible(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { Tag: CalendarItem item } box)
+        {
+            _app.Calendars.Update(item.Id, s => s.Visible = box.IsChecked == true);
+        }
+    }
+
+    private void OnCalendarColor(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is CalendarItem item)
+        {
+            _app.Calendars.Update(item.Id, s => s.Color = CalendarService.NextColorAfter(s.Color));
+        }
+    }
+
+    private void OnRemoveCalendar(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not CalendarItem item)
+        {
+            return;
+        }
+
+        var answer = MessageBox.Show(this, $"Retirer l'agenda « {item.Name} » ? Ses événements ne s'afficheront plus dans le widget Calendrier.",
+            AppInfo.DisplayName, MessageBoxButton.OKCancel, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.OK)
+        {
+            _app.Calendars.Remove(item.Id);
+        }
+    }
+
     // ------------------------------------------------------------------ Édition
 
     private void OnHotKeyFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -485,7 +691,7 @@ public partial class SettingsWindow : Window
     private void OnHotKeyBlur(object sender, KeyboardFocusChangedEventArgs e)
     {
         _app.SuspendEditHotKey(false);
-        HotKeyBox.Text = CurrentHotKey().ToString();
+        HotKeyBox.Text = CurrentHotKey().ToDisplayString();
         if (HotKeyStatus.Text == "Appuyez sur la nouvelle combinaison…")
         {
             HotKeyStatus.Text = string.Empty;
@@ -527,34 +733,48 @@ public partial class SettingsWindow : Window
         var vk = KeyInterop.VirtualKeyFromKey(key);
         if (HotKeyGesture.IsModifierKey(vk) || key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
         {
-            HotKeyBox.Text = new HotKeyGesture(modifiers, 0x41).ToString()[..^1] + "…";
+            HotKeyBox.Text = new HotKeyGesture(modifiers, 0x41).ToDisplayString()[..^1] + "…";
             return;
         }
 
         var gesture = new HotKeyGesture(modifiers, vk);
-        HotKeyBox.Text = gesture.ToString();
+        HotKeyBox.Text = gesture.ToDisplayString();
         if (!gesture.IsValid)
         {
             HotKeyStatus.Text = "Utilisez au moins Ctrl, Alt ou Win avec une touche.";
             return;
         }
 
+        // Ctrl+Alt équivaut à AltGr : refusé si la combinaison sert à taper un caractère (« € » avec AltGr+E).
+        var shift = gesture.Modifiers.HasFlag(HotKeyModifiers.Shift);
+        if (gesture.UsesAltGr && KeyboardLayouts.AltGrCharacter(gesture.VirtualKey, shift) is { } character)
+        {
+            var altGr = "AltGr+" + (shift ? "Maj+" : string.Empty) + HotKeyGesture.KeyName(gesture.VirtualKey);
+            HotKeyStatus.Text = $"{gesture.ToDisplayString()} revient à {altGr}, qui tape « {character} » : choisissez une autre " +
+                                $"combinaison, avec Win par exemple ({DefaultHotKeyText}).";
+            return;
+        }
+
         if (!_app.HotKeys.IsAvailable(gesture, AppHost.EditHotKeyId))
         {
-            HotKeyStatus.Text = $"{gesture} est déjà utilisé par une autre application.";
+            HotKeyStatus.Text = $"{gesture.ToDisplayString()} est déjà utilisé par une autre application.";
             return;
         }
 
         _settings.Update(s => s.Edit.HotKey = gesture.ToString());
-        HotKeyStatus.Text = $"Raccourci enregistré : {gesture}";
+        HotKeyStatus.Text = $"Raccourci enregistré : {gesture.ToDisplayString()}";
         Keyboard.ClearFocus();
         Nav.Focus();
     }
 
+    private static string DefaultHotKeyText =>
+        HotKeyGesture.TryParse(EditSettings.DefaultHotKey, out var g) ? g.ToDisplayString() : EditSettings.DefaultHotKey;
+
     private void OnHotKeyReset(object sender, RoutedEventArgs e)
     {
         _settings.Update(s => s.Edit.HotKey = EditSettings.DefaultHotKey);
-        HotKeyStatus.Text = $"Raccourci par défaut : {EditSettings.DefaultHotKey}";
+        HotKeyBox.Text = DefaultHotKeyText;
+        HotKeyStatus.Text = $"Raccourci par défaut : {DefaultHotKeyText}";
     }
 
     private void OnSnapChanged(object sender, RoutedEventArgs e) =>

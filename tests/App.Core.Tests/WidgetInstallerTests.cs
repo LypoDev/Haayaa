@@ -54,6 +54,36 @@ public class WidgetInstallerTests : IDisposable
         Assert.True(File.Exists(_dir.Combine("user", "test.widget", "index.html")));
     }
 
+    [Theory]
+    [InlineData("dossier")]
+    [InlineData("manifeste")]
+    [InlineData("archive")]
+    public void GuideExample_InstallsFromFolderManifestOrZip(string form)
+    {
+        // Exemple du guide (docs/examples/compteur), tel que l'utilisateur l'installe : dossier, manifest.json, ou
+        // archive publiée avec chaque version (widget-exemple-compteur.zip, dossier « compteur » à la racine).
+        var folder = Path.Combine(TestData.RepoRoot, "docs", "examples", "compteur");
+        var source = form switch
+        {
+            "dossier" => folder,
+            "manifeste" => Path.Combine(folder, "manifest.json"),
+            _ => _dir.Combine("widget-exemple-compteur.zip"),
+        };
+        if (form == "archive")
+        {
+            ZipFile.CreateFromDirectory(folder, source, CompressionLevel.Optimal, includeBaseDirectory: true);
+        }
+
+        using var staged = _installer.Stage(source);
+        Assert.Equal("exemple.compteur", staged.Package.Id);
+        Assert.Equal(new[] { "storage", "system.read" }, staged.Package.Manifest.Permissions);
+        Assert.Empty(staged.Package.Warnings);
+        var installed = _installer.Commit(staged);
+        Assert.False(installed.IsBuiltIn);
+        Assert.True(File.Exists(_dir.Combine("user", "exemple.compteur", "compteur.js")));
+        Assert.NotNull(_catalog.Find("exemple.compteur"));
+    }
+
     [Fact]
     public void InstallFromZip_WithFilesAtRoot()
     {

@@ -40,6 +40,8 @@ Gratuit et open source · Windows 10 et 11 (64 bits) · Mises à jour automatiqu
   widgets, alignés sur une grille magnétique. La disposition est enregistrée écran par écran.
 - **Interactifs** : cochez une tâche, lancez un minuteur ou mettez la musique en pause, directement sur le bureau.
 
+<img src="docs/images/widgets.png" alt="Six widgets de Haayaa en thème sombre : horloge, moniteur système, calendrier, minuteur, météo et tâches" width="100%">
+
 | Widget | Ce qu'il affiche |
 |---|---|
 | Horloge | L'heure en grand, analogique ou numérique, avec d'autres fuseaux horaires à côté |
@@ -77,7 +79,9 @@ même des couleurs tirées de votre fond d'écran.
 ### Extensible
 
 Un widget, c'est une petite page HTML, CSS et JavaScript. [Créez le vôtre](docs/guide-widgets.md), puis installez-le
-depuis son dossier ou une archive `.zip`.
+depuis son dossier ou une archive `.zip`. Pour essayer, téléchargez le
+[widget d'exemple](https://github.com/LypoDev/Haayaa/releases/latest/download/widget-exemple-compteur.zip) (un
+compteur) et installez-le depuis Réglages › Widgets.
 
 ## Captures d'écran
 
@@ -136,8 +140,10 @@ d'accueil vous laisse choisir d'emblée : dock, touche Windows, démarrage avec 
 ## Mises à jour
 
 Haayaa se met à jour tout seul : il cherche les nouvelles versions peu après son démarrage puis toutes les 12 heures,
-les télécharge en arrière-plan et les installe au démarrage suivant. Pour vérifier ou installer tout de suite, ou pour
-désactiver la recherche automatique : Réglages › À propos.
+les télécharge en arrière-plan et les installe au démarrage suivant. Seules les modifications sont téléchargées : 0,4 Mo
+pour passer de la 0.1.0 à la 0.1.1. Pour vérifier ou installer tout de suite, ou pour désactiver la recherche
+automatique : Réglages › À propos. Le détail de chaque version est dans les
+[notes de version](https://github.com/LypoDev/Haayaa/releases).
 
 ## Désinstallation
 

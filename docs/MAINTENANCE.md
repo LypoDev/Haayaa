@@ -70,7 +70,14 @@ ressources](README.md#consommation-de-ressources).
 Vérification avec la version .NET 10 (même jour, 37 minutes, un relevé toutes les 3 minutes) : Haayaa.exe entre 81
 et 129 Mo de mémoire vive privée (178 à 218 Mo de mémoire validée), 1 277 à 1 399 handles, 29 à 34 threads, 77 à
 78 objets GDI et 90 à 93 objets USER ; avec ses moteurs WebView2, 682 à 757 Mo de mémoire validée. Mêmes ordres de
-grandeur qu'avec .NET 8, sans hausse continue. Reste à faire : une mesure de plusieurs heures sur la version installée.
+grandeur qu'avec .NET 8, sans hausse continue.
+
+Version 0.1.1 installée (21/12/2026, 2 h 30 d'utilisation normale, un relevé toutes les 3 minutes, interrompue par
+l'arrêt du PC) : Haayaa.exe entre 48 et 122 Mo de mémoire vive privée (167 à 244 Mo de mémoire validée), 1 329 à
+1 492 handles, 32 à 40 threads, 81 à 92 objets GDI et 90 à 98 objets USER ; avec ses moteurs WebView2, 281 Mo de
+mémoire vive en moyenne (198 à 370 Mo) et 654 à 780 Mo de mémoire validée. La mémoire baisse puis remonte avec
+l'utilisation. La dernière heure est en légère hausse, ce que cette durée ne suffit pas à expliquer. Reste à faire : une
+mesure d'une journée entière.
 
 ## Fichiers à découper
 

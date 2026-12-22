@@ -182,7 +182,8 @@ public sealed class DockController : IDockActions, IDisposable
         _window.WindowMessage += OnWindowMessage;
         _window.DpiChanged += (_, _) => ScheduleLayout();
         WindowPositioning.EnsureHandle(_window);
-        _appBar = new AppBar(new WindowInteropHelper(_window).Handle);
+        _model.DockHandle = new WindowInteropHelper(_window).Handle;
+        _appBar = new AppBar(_model.DockHandle);
         _model.Refresh();
         _window.Show();
         _stateTimer.Start();

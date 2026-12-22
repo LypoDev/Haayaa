@@ -212,7 +212,7 @@ public static class TaskbarWindows
         return !User32.IsZoomed(hwnd) || (style & Win32.WS_CAPTION) != Win32.WS_CAPTION;
     }
 
-    private static bool IsCloaked(IntPtr hwnd) =>
+    internal static bool IsCloaked(IntPtr hwnd) =>
         Dwmapi.DwmGetWindowAttribute(hwnd, Dwmapi.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
 
     private static uint FindCoreWindowProcess(IntPtr frame, uint framePid)

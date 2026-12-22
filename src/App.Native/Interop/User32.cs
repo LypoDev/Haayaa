@@ -190,6 +190,9 @@ public static class User32
     public static extern IntPtr GetForegroundWindow();
 
     [DllImport(Dll)]
+    public static extern IntPtr GetShellWindow();
+
+    [DllImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
 

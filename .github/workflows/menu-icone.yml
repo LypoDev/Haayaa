@@ -1,15 +1,18 @@
-# Menu de l'icône de notification, essayé avec de vrais clics sur un vrai bureau Windows (tests/App.TrayMenu.Check).
-# Lancé quand une demande de fusion touche à l'icône, à son menu ou aux fenêtres, et à la main depuis l'onglet Actions.
-name: Menu de l'icône
+# Menu de l'icône de notification, menus et panneaux du dock, essayés avec de vrais clics sur un vrai bureau Windows
+# (tests/App.TrayMenu.Check). Lancé quand une demande de fusion touche à l'icône, au dock ou aux fenêtres, et à la main
+# depuis l'onglet Actions.
+name: Menus de l'icône et du dock
 
 on:
   pull_request:
     paths:
       - .github/workflows/menu-icone.yml
       - src/App.Host/Services/TrayIcon.cs
+      - src/App.Host/Dock/**
       - src/App.Host/AppHost.cs
       - src/App.Host/App.Host.csproj
-      - src/App.Native/Shell/NotifyIconNative.cs
+      - src/App.Native/Shell/**
+      - src/App.Native/Taskbar/**
       - src/App.Native/Windows/**
       - tests/App.TrayMenu.Check/**
   workflow_dispatch:
@@ -22,12 +25,13 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  menu:
+  menus:
     strategy:
       fail-fast: false
       matrix:
         # Windows Server 2025 a la barre des tâches de Windows 11 ; windows-11-arm est un vrai Windows 11.
         os: [windows-2025, windows-11-arm]
+        essai: [icone, dock-fermeture, dock-usage]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -44,7 +48,7 @@ jobs:
 
       - name: Bureau prêt
         # Machine neuve : l'accueil de Windows 11 (choix de confidentialité) couvre l'écran et la barre des tâches, puis
-        # des programmes s'ouvrent tout seuls (OneDrive, mise à jour de WSL).
+        # des programmes s'ouvrent tout seuls (OneDrive, mise à jour de WSL, message sur le fichier d'échange).
         run: |
           $oobe = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
           New-Item -Path $oobe -Force | Out-Null
@@ -52,10 +56,15 @@ jobs:
           foreach ($key in 'HKLM:', 'HKCU:' | ForEach-Object { "$_\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" }) {
               Remove-Item $key, "${key}Once" -Recurse -Force -ErrorAction SilentlyContinue
           }
-          Get-Process WWAHost, ServerManager, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process WWAHost, ServerManager, wsl, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 10
 
-      - name: Essai du menu
+      - name: Essai des menus
         run: >
           ./tests/App.TrayMenu.Check/bin/Release/net10.0-windows/Haayaa.TrayMenuCheck.exe
+          ${{ matrix.essai }}
           ./src/App.Host/bin/Release/net10.0-windows10.0.19041.0/Haayaa.exe
+
+      - name: Journal de Haayaa
+        if: failure()
+        run: Get-Content "$env:TEMP/haayaa-essai-menu/local/logs/*.log"

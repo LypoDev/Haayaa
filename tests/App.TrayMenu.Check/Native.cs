@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -16,6 +17,7 @@ internal static class Native
     public const uint EVENT_OBJECT_SHOW = 0x8002;
     public const uint EVENT_OBJECT_HIDE = 0x8003;
 
+    private const uint GA_ROOT = 2;
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_TOPMOST = 0x8;
     private const long WS_EX_TOOLWINDOW = 0x80;
@@ -74,6 +76,9 @@ internal static class Native
         }, IntPtr.Zero);
         return list;
     }
+
+    /// <summary>Fenêtre de premier niveau qui recevrait un clic à cet endroit.</summary>
+    public static IntPtr WindowAt(Point point) => GetAncestor(WindowFromPoint(point), GA_ROOT);
 
     /// <summary>Menu ou panneau : au premier rang et sans bouton dans la barre des tâches.</summary>
     public static bool IsPopup(IntPtr hwnd)
@@ -156,6 +161,12 @@ internal static class Native
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumProc proc, IntPtr param);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(Point point);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);

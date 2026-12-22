@@ -44,7 +44,7 @@ jobs:
 
       - name: Bureau prêt
         # Machine neuve : l'accueil de Windows 11 (choix de confidentialité) couvre l'écran et la barre des tâches, puis
-        # des programmes s'ouvrent tout seuls (Edge, OneDrive, mise à jour de WSL).
+        # des programmes s'ouvrent tout seuls (OneDrive, mise à jour de WSL).
         run: |
           $oobe = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
           New-Item -Path $oobe -Force | Out-Null

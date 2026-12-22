@@ -4,16 +4,18 @@ using System.Windows.Automation;
 namespace Haayaa.TrayMenuCheck;
 
 /// <summary>
-/// Clic droit sur l'icône de Haayaa dans la barre des tâches de Windows : le menu doit rester ouvert jusqu'à ce que
-/// l'utilisateur choisisse une entrée, appuie sur Échap ou clique ailleurs.
+/// Clic droit sur l'icône de Haayaa dans la barre des tâches de Windows : le menu doit s'ouvrir aussitôt, puis rester
+/// ouvert jusqu'à ce que l'utilisateur choisisse une entrée, appuie sur Échap ou clique ailleurs.
 /// Code de sortie : 0 si tout va bien, 1 si un essai échoue, 2 si l'essai ne peut pas avoir lieu.
 /// </summary>
 internal static class Program
 {
+    private const int OpensWithinMs = 500;
     private const int StaysOpenMs = 2000;
     private const int MaxAttempts = 3;
 
     private static readonly List<string> Failures = [];
+    private static readonly List<long> Openings = [];
     private static int _count;
 
     [STAThread]
@@ -74,6 +76,7 @@ internal static class Program
             return 2;
         }
 
+        CheckOpenings();
         Console.WriteLine();
         Console.WriteLine($"{_count - Failures.Count} essais réussis sur {_count}");
         Failures.ForEach(Console.WriteLine);
@@ -85,10 +88,10 @@ internal static class Program
         ClickElsewhereTrials("Icônes cachées", 3, app, other, timeline, hidden: true);
 
         Trial("Icônes cachées, Échap", timeline, () =>
-            OpenThenDismiss(app, timeline, RightClickIcon(other, hidden: true), () => Native.Press(Native.VK_ESCAPE)));
+            OpenThenDismiss(app, timeline, RightClickIcon(other, timeline, hidden: true), () => Native.Press(Native.VK_ESCAPE)));
 
         Trial("Icônes cachées, « Réglages… » choisi au clavier", timeline, () =>
-            OpenThenDismiss(app, timeline, RightClickIcon(other, hidden: true), () =>
+            OpenThenDismiss(app, timeline, RightClickIcon(other, timeline, hidden: true), () =>
             {
                 for (var i = 0; i < 15 && FocusedName() != "Réglages…"; i++)
                 {
@@ -101,7 +104,7 @@ internal static class Program
         CloseSettings(app);
 
         Trial("Icônes cachées, « Réglages… » choisi à la souris", timeline, () =>
-            OpenThenDismiss(app, timeline, RightClickIcon(other, hidden: true), () =>
+            OpenThenDismiss(app, timeline, RightClickIcon(other, timeline, hidden: true), () =>
             {
                 var item = Taskbar.Items(app.Menu, ControlType.MenuItem).First(m => m.Name == "Réglages…");
                 Native.Click(item.X, item.Y);
@@ -122,6 +125,7 @@ internal static class Program
             }
 
             ClickTitleBar();
+            timeline.Watch();
             return OpenThenDismiss(app, timeline, app.RequestMenu, ClickTitleBar);
         });
         CloseSettings(app);
@@ -132,14 +136,16 @@ internal static class Program
         for (var i = 1; i <= count; i++)
         {
             Trial($"{name}, clic ailleurs ({i})", timeline, () =>
-                OpenThenDismiss(app, timeline, RightClickIcon(other, hidden), other.Click));
+                OpenThenDismiss(app, timeline, RightClickIcon(other, timeline, hidden), other.Click));
         }
     }
 
     /// <summary>Clic droit sur l'icône, une autre application étant au premier plan.</summary>
-    private static Action RightClickIcon(OtherApp other, bool hidden) => () =>
+    private static Action RightClickIcon(OtherApp other, Timeline timeline, bool hidden) => () =>
     {
+        other.Uncover();
         other.Click();
+        timeline.Watch();
         var (x, y) = Taskbar.FindIcon(hidden);
         Native.Click(x, y, right: true);
     };
@@ -148,13 +154,16 @@ internal static class Program
     private static string? OpenThenDismiss(HaayaaApp app, Timeline timeline, Action open, Action dismiss)
     {
         open();
-        if (!WaitUntil(() => app.Menu != IntPtr.Zero, 3000))
+        timeline.Note("menu demandé");
+        var opening = Stopwatch.StartNew();
+        var menu = IntPtr.Zero;
+        if (!WaitUntil(() => (menu = app.Menu) != IntPtr.Zero, 10000))
         {
             return "le menu ne s'est pas ouvert";
         }
 
-        timeline.Watch(app.Menu);
-        timeline.Note("menu ouvert");
+        Openings.Add(opening.ElapsedMilliseconds);
+        timeline.MenuOpened(menu);
         if (WaitUntil(() => app.Menu == IntPtr.Zero, StaysOpenMs))
         {
             return "le menu s'est refermé tout seul";
@@ -162,7 +171,28 @@ internal static class Program
 
         timeline.Note($"menu toujours ouvert, premier plan : {Native.Describe(Native.GetForegroundWindow())}");
         dismiss();
-        return WaitUntil(() => app.Menu == IntPtr.Zero, 1500) ? null : "le menu ne s'est pas fermé";
+        return WaitUntil(() => app.Menu == IntPtr.Zero, 5000) ? null : "le menu ne s'est pas fermé";
+    }
+
+    /// <summary>
+    /// Le menu doit suivre le clic. Jugé sur la médiane des essais, qui écarte un ralentissement passager de la machine,
+    /// mais pas un retard qui revient à chaque clic.
+    /// </summary>
+    private static void CheckOpenings()
+    {
+        if (Openings.Count == 0)
+        {
+            return;
+        }
+
+        _count++;
+        var median = Openings.Order().ElementAt(Openings.Count / 2);
+        var result = $"Ouverture du menu en {median} ms (médiane), {Openings.Max()} ms au plus";
+        Console.WriteLine($"{(median <= OpensWithinMs ? "OK    " : "ÉCHEC ")} {result}");
+        if (median > OpensWithinMs)
+        {
+            Failures.Add($"ÉCHEC {result} : attendu en moins de {OpensWithinMs} ms");
+        }
     }
 
     private static string? SettingsInFront(HaayaaApp app, Timeline timeline)
@@ -192,7 +222,16 @@ internal static class Program
         for (var attempt = 1; ; attempt++)
         {
             timeline.Restart();
-            var error = trial();
+            string? error;
+            try
+            {
+                error = trial();
+            }
+            catch (InvalidOperationException ex) when (timeline.Intruder is not null && attempt < MaxAttempts)
+            {
+                error = ex.Message; // icône introuvable : l'autre programme a refermé les icônes cachées
+            }
+
             Thread.Sleep(400);
             timeline.Note($"premier plan à la fin : {Native.Describe(Native.GetForegroundWindow())}" +
                           (Taskbar.Overflow != IntPtr.Zero ? ", icônes cachées encore affichées" : string.Empty));

@@ -33,9 +33,9 @@ Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[g
 - `dotnet test` : 323 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
   touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
 - `tests/App.TrayMenu.Check` : menu de l'icône de notification, avec de vrais clics dans la barre des tâches de Windows
-  (icône visible ou cachée, clic ailleurs, Échap, choix au clavier et à la souris). Il prend la souris et le premier
-  plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône ou à la main
-  (onglet Actions, « Menu de l'icône »).
+  (icône visible ou cachée, délai d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris). Il prend la souris
+  et le premier plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône, ou
+  depuis l'onglet Actions (« Menu de l'icône »).
 - `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
 - `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
 - `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une

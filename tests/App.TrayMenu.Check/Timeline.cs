@@ -15,7 +15,8 @@ internal sealed class Timeline : IDisposable
     private readonly int _pid;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private ApplicationContext? _loop;
-    private IntPtr _watched;
+    private bool _watching;
+    private IntPtr _menu;
     private string? _intruder;
 
     public Timeline(int pid)
@@ -39,8 +40,8 @@ internal sealed class Timeline : IDisposable
     }
 
     /// <summary>
-    /// Autre programme passé au premier plan pendant que le menu surveillé était ouvert (une fenêtre s'ouvre parfois toute
-    /// seule sur une machine neuve). Ce qui passe au premier plan après la fermeture du menu ne compte pas.
+    /// Autre programme passé au premier plan entre l'appel à <see cref="Watch"/> et la fermeture du menu (une fenêtre
+    /// s'ouvre parfois toute seule sur une machine neuve). Ce qui passe au premier plan ensuite ne compte pas.
     /// </summary>
     public string? Intruder
     {
@@ -53,13 +54,24 @@ internal sealed class Timeline : IDisposable
         }
     }
 
-    /// <summary>Surveille ce menu jusqu'à sa fermeture.</summary>
-    public void Watch(IntPtr menu)
+    /// <summary>Surveille le premier plan : le menu va être demandé.</summary>
+    public void Watch()
     {
         lock (_lines)
         {
-            _watched = menu;
+            _watching = true;
         }
+    }
+
+    /// <summary>Menu ouvert : sa fermeture mettra fin à la surveillance.</summary>
+    public void MenuOpened(IntPtr menu)
+    {
+        lock (_lines)
+        {
+            _menu = menu;
+        }
+
+        Note("menu ouvert");
     }
 
     public void Note(string text)
@@ -76,7 +88,8 @@ internal sealed class Timeline : IDisposable
         {
             _lines.Clear();
             _clock.Restart();
-            _watched = IntPtr.Zero;
+            _watching = false;
+            _menu = IntPtr.Zero;
             _intruder = null;
         }
     }
@@ -108,7 +121,7 @@ internal sealed class Timeline : IDisposable
                 Note($"premier plan : {Native.Describe(hwnd)}");
                 lock (_lines)
                 {
-                    if (_watched != IntPtr.Zero && IsOtherProgram(hwnd))
+                    if (_watching && IsOtherProgram(hwnd))
                     {
                         _intruder ??= Native.Describe(hwnd);
                     }
@@ -122,9 +135,9 @@ internal sealed class Timeline : IDisposable
                 Note($"masquée : {Native.Describe(hwnd)}");
                 lock (_lines)
                 {
-                    if (hwnd == _watched)
+                    if (hwnd == _menu)
                     {
-                        _watched = IntPtr.Zero;
+                        _watching = false;
                     }
                 }
 

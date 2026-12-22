@@ -1,0 +1,61 @@
+# Menu de l'icône de notification, essayé avec de vrais clics sur un vrai bureau Windows (tests/App.TrayMenu.Check).
+# Lancé quand une demande de fusion touche à l'icône, à son menu ou aux fenêtres, et à la main depuis l'onglet Actions.
+name: Menu de l'icône
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/menu-icone.yml
+      - src/App.Host/Services/TrayIcon.cs
+      - src/App.Host/AppHost.cs
+      - src/App.Host/App.Host.csproj
+      - src/App.Native/Shell/NotifyIconNative.cs
+      - src/App.Native/Windows/**
+      - tests/App.TrayMenu.Check/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  menu:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows Server 2025 a la barre des tâches de Windows 11 ; windows-11-arm est un vrai Windows 11.
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compilation
+        run: |
+          dotnet build src/App.Host/App.Host.csproj -c Release
+          dotnet build tests/App.TrayMenu.Check/App.TrayMenu.Check.csproj -c Release
+
+      - name: Bureau prêt
+        # Machine neuve : l'accueil de Windows 11 (choix de confidentialité) couvre l'écran et la barre des tâches, puis
+        # des programmes s'ouvrent tout seuls (OneDrive, mise à jour de WSL).
+        run: |
+          $oobe = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+          New-Item -Path $oobe -Force | Out-Null
+          Set-ItemProperty -Path $oobe -Name DisablePrivacyExperience -Value 1 -Type DWord
+          foreach ($key in 'HKLM:', 'HKCU:' | ForEach-Object { "$_\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" }) {
+              Remove-Item $key, "${key}Once" -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Get-Process WWAHost, ServerManager, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 10
+
+      - name: Essai du menu
+        run: >
+          ./tests/App.TrayMenu.Check/bin/Release/net10.0-windows/Haayaa.TrayMenuCheck.exe
+          ./src/App.Host/bin/Release/net10.0-windows10.0.19041.0/Haayaa.exe

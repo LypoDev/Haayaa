@@ -41,19 +41,6 @@ public static class Foreground
         return User32.GetForegroundWindow() == hwnd;
     }
 
-    /// <summary>Vrai si la fenêtre au premier plan appartient à ce processus.</summary>
-    public static bool IsOurs()
-    {
-        var foreground = User32.GetForegroundWindow();
-        if (foreground == IntPtr.Zero)
-        {
-            return false;
-        }
-
-        User32.GetWindowThreadProcessId(foreground, out var pid);
-        return pid == (uint)Environment.ProcessId;
-    }
-
     /// <summary>Fenêtre au premier plan, pour le journal : classe et exécutable.</summary>
     public static string Describe()
     {

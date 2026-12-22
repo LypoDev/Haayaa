@@ -73,8 +73,8 @@ même des couleurs tirées de votre fond d'écran.
 - **Chaque widget est isolé** dans sa propre vue web, avec des autorisations que vous accordez une par une. Sans
   autorisation, un widget n'a accès ni à Internet, ni à vos fichiers.
 - **Aucune télémétrie, aucun compte.**
-- **Léger** : environ 0,05 % du processeur au repos, et environ 210 Mo de mémoire vive avec cinq widgets, le dock et
-  le lanceur.
+- **Léger** : environ 0,05 % du processeur au repos, et environ 280 Mo de mémoire vive en utilisation normale (de 200 à
+  370 Mo), avec cinq widgets, le dock et le lanceur.
 
 ### Extensible
 

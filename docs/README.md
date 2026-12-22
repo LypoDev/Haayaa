@@ -306,7 +306,7 @@ src/
                   sessions multimédias Windows
 widgets/          Widgets intégrés (un dossier par widget), copiés à côté de l'exécutable
 docs/             Cette documentation, le guide de création de widget et un exemple
-tests/            Tests unitaires (xUnit) de App.Core
+tests/            Tests unitaires (xUnit) de App.Core ; essai du menu de l'icône avec de vrais clics (GitHub)
 ```
 
 Dépendances entre couches : `App.Host` → `App.Core`, `App.Native`, `App.SystemInfo` ; `App.Native` et `App.SystemInfo` → `App.Core`.
@@ -394,7 +394,8 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 - **Processeur** : environ 0,05 % au repos.
 - **Mémoire vive** (Gestionnaire des tâches) : environ 210 Mo avec l'économie de mémoire des widgets, 340 Mo sans.
   Haayaa.exe en occupe environ 80 Mo, l'affichage des widgets 75 Mo et les moteurs WebView2 50 Mo. La mémoire validée
-  (environ 680 Mo) ne change pas : l'économie rend surtout de la mémoire vive au système.
+  (environ 680 Mo) ne change pas : l'économie rend surtout de la mémoire vive au système. En utilisation normale
+  (version installée, 2 h 30 de mesures le 21/12/2026) : 281 Mo en moyenne, de 198 à 370 Mo.
 - **Moteurs WebView2** : il y en a deux quand des widgets avec et sans accès réseau sont affichés (isolation
   réseau). Le processus d'un moteur se termine quand plus aucun widget ne l'utilise.
 - **Ramasse-miettes .NET** : un budget de 4 Mo pour la génération 0 fait gagner environ 20 Mo à Haayaa.exe, mais il ne

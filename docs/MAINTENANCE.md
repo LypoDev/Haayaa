@@ -30,15 +30,19 @@ Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[g
 
 **Automatiques**
 
-- `dotnet test` : 265 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, touche
-  Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `dotnet test` : 323 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
+  touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `tests/App.TrayMenu.Check` : menu de l'icône de notification, avec de vrais clics dans la barre des tâches de Windows
+  (icône visible ou cachée, délai d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris). Il prend la souris
+  et le premier plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône, ou
+  depuis l'onglet Actions (« Menu de l'icône »).
 - `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
 - `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
 - `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une
   version à l'autre.
 
-Ces modes utilisent un dossier de données temporaire (jamais vos données) et ne remplacent pas la barre des tâches ;
-`--render-ui` n'accroche rien au bureau.
+Les modes de `Haayaa.exe` utilisent un dossier de données temporaire (jamais vos données) et ne remplacent pas la barre
+des tâches ; `--render-ui` n'accroche rien au bureau.
 
 **Manuels, avant chaque publication** : ce qui dépend d'une vraie saisie ou du vrai bureau n'est pas automatisé.
 
@@ -50,8 +54,8 @@ Ces modes utilisent un dossier de données temporaire (jamais vos données) et n
 - « Fin de tâche » sur Haayaa dans le Gestionnaire des tâches : la barre de Windows revient aussitôt (gardien).
 - Installation avec `HaayaaApp-win-Setup.exe`, mise à jour et désinstallation, sur une machine de test.
 
-Des tests d'interface automatisés (FlaUI, par exemple) sont possibles, mais ils prennent le clavier et la souris : à
-lancer sur une machine virtuelle dédiée, jamais sur un poste utilisé.
+D'autres essais avec de vrais clics sont possibles sur le modèle de `tests/App.TrayMenu.Check` (dock, lanceur) : ils
+prennent le clavier et la souris, donc toujours sur une machine dédiée, jamais sur un poste utilisé.
 
 **Endurance** : `tools/endurance.ps1` relève en lecture seule la mémoire, les handles et les objets GDI/USER de
 Haayaa et de ses moteurs WebView2 pendant plusieurs heures, puis résume leur évolution par heure. Une fuite se voit à
@@ -70,7 +74,14 @@ ressources](README.md#consommation-de-ressources).
 Vérification avec la version .NET 10 (même jour, 37 minutes, un relevé toutes les 3 minutes) : Haayaa.exe entre 81
 et 129 Mo de mémoire vive privée (178 à 218 Mo de mémoire validée), 1 277 à 1 399 handles, 29 à 34 threads, 77 à
 78 objets GDI et 90 à 93 objets USER ; avec ses moteurs WebView2, 682 à 757 Mo de mémoire validée. Mêmes ordres de
-grandeur qu'avec .NET 8, sans hausse continue. Reste à faire : une mesure de plusieurs heures sur la version installée.
+grandeur qu'avec .NET 8, sans hausse continue.
+
+Version 0.1.1 installée (21/12/2026, 2 h 30 d'utilisation normale, un relevé toutes les 3 minutes, interrompue par
+l'arrêt du PC) : Haayaa.exe entre 48 et 122 Mo de mémoire vive privée (167 à 244 Mo de mémoire validée), 1 329 à
+1 492 handles, 32 à 40 threads, 81 à 92 objets GDI et 90 à 98 objets USER ; avec ses moteurs WebView2, 281 Mo de
+mémoire vive en moyenne (198 à 370 Mo) et 654 à 780 Mo de mémoire validée. La mémoire baisse puis remonte avec
+l'utilisation. La dernière heure est en légère hausse, ce que cette durée ne suffit pas à expliquer. Reste à faire : une
+mesure d'une journée entière.
 
 ## Fichiers à découper
 

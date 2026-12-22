@@ -306,7 +306,7 @@ src/
                   sessions multimédias Windows
 widgets/          Widgets intégrés (un dossier par widget), copiés à côté de l'exécutable
 docs/             Cette documentation, le guide de création de widget et un exemple
-tests/            Tests unitaires (xUnit) de App.Core
+tests/            Tests unitaires (xUnit) de App.Core ; essai du menu de l'icône avec de vrais clics (GitHub)
 ```
 
 Dépendances entre couches : `App.Host` → `App.Core`, `App.Native`, `App.SystemInfo` ; `App.Native` et `App.SystemInfo` → `App.Core`.

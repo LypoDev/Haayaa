@@ -30,15 +30,19 @@ Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[g
 
 **Automatiques**
 
-- `dotnet test` : 265 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, touche
-  Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `dotnet test` : 323 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
+  touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `tests/App.TrayMenu.Check` : menu de l'icône de notification, avec de vrais clics dans la barre des tâches de Windows
+  (icône visible ou cachée, clic ailleurs, Échap, choix au clavier et à la souris). Il prend la souris et le premier
+  plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône ou à la main
+  (onglet Actions, « Menu de l'icône »).
 - `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
 - `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
 - `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une
   version à l'autre.
 
-Ces modes utilisent un dossier de données temporaire (jamais vos données) et ne remplacent pas la barre des tâches ;
-`--render-ui` n'accroche rien au bureau.
+Les modes de `Haayaa.exe` utilisent un dossier de données temporaire (jamais vos données) et ne remplacent pas la barre
+des tâches ; `--render-ui` n'accroche rien au bureau.
 
 **Manuels, avant chaque publication** : ce qui dépend d'une vraie saisie ou du vrai bureau n'est pas automatisé.
 
@@ -50,8 +54,8 @@ Ces modes utilisent un dossier de données temporaire (jamais vos données) et n
 - « Fin de tâche » sur Haayaa dans le Gestionnaire des tâches : la barre de Windows revient aussitôt (gardien).
 - Installation avec `HaayaaApp-win-Setup.exe`, mise à jour et désinstallation, sur une machine de test.
 
-Des tests d'interface automatisés (FlaUI, par exemple) sont possibles, mais ils prennent le clavier et la souris : à
-lancer sur une machine virtuelle dédiée, jamais sur un poste utilisé.
+D'autres essais avec de vrais clics sont possibles sur le modèle de `tests/App.TrayMenu.Check` (dock, lanceur) : ils
+prennent le clavier et la souris, donc toujours sur une machine dédiée, jamais sur un poste utilisé.
 
 **Endurance** : `tools/endurance.ps1` relève en lecture seule la mémoire, les handles et les objets GDI/USER de
 Haayaa et de ses moteurs WebView2 pendant plusieurs heures, puis résume leur évolution par heure. Une fuite se voit à

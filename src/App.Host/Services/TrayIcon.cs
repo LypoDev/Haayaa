@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Interop;
 using Haayaa.Core;
 using Haayaa.Core.Diagnostics;
@@ -18,22 +16,12 @@ namespace Haayaa.Host.Services;
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
-    /// <summary>Un menu refermé plus vite que cela, sans choix de l'utilisateur, l'a été par Windows.</summary>
-    private const int ClosedTooSoonMs = 400;
-
-    /// <summary>Attente maximale de la fermeture du volet « icônes cachées » de Windows.</summary>
-    private const int OverflowWaitMs = 700;
-
     private readonly NotifyIconNative _icon;
-    private readonly MessageWindow _window;
     private ContextMenu? _openMenu;
-    private int _menuRequest;
-    private bool _closingMenu;
     private bool _disposed;
 
     public TrayIcon(MessageWindow window, string iconPath)
     {
-        _window = window;
         _icon = new NotifyIconNative(window, iconPath, AppInfo.DisplayName);
         _icon.Activated += OnActivated;
     }
@@ -74,55 +62,28 @@ public sealed class TrayIcon : IDisposable
     }
 
     /// <summary>Affiche le menu au niveau du curseur.</summary>
-    public void ShowMenu() => _ = ShowMenuAsync(retry: true);
-
-    /// <summary>
-    /// Ouvre le menu. Un menu WPF ne garde la souris, et ne se referme au clic extérieur, que si Haayaa est au premier
-    /// plan : celui-ci est pris d'abord (Windows l'accorde à l'application dont on vient de cliquer l'icône).
-    /// <para>
-    /// Icône dans le volet « icônes cachées » de la barre des tâches de Windows : ce volet se referme dès que Haayaa
-    /// passe au premier plan, et l'Explorateur peut alors reprendre le premier plan, ce qui refermait aussitôt un menu
-    /// déjà ouvert. Le menu attend donc la fermeture du volet. Filet de sécurité : un menu refermé par Windows avant
-    /// toute action de l'utilisateur est rouvert une fois.
-    /// </para>
-    /// </summary>
-    private async Task ShowMenuAsync(bool retry)
+    public void ShowMenu()
     {
         try
         {
-            if (MenuFactory is null || _disposed)
+            CloseMenu();
+            if (_disposed || MenuFactory?.Invoke() is not { } menu)
             {
                 return;
             }
 
-            var request = ++_menuRequest;
-            CloseMenu();
-            var foreground = Foreground.Take(_window.Handle);
-
-            if (WindowsTaskbar.IsOverflowOpen())
+            menu.Placement = PlacementMode.MousePoint;
+            menu.StaysOpen = false;
+            menu.Opened += (_, _) => Activate(menu);
+            menu.Closed += (_, _) =>
             {
-                var waited = Stopwatch.StartNew();
-                while (WindowsTaskbar.IsOverflowOpen() && waited.ElapsedMilliseconds < OverflowWaitMs)
+                if (ReferenceEquals(_openMenu, menu))
                 {
-                    await Task.Delay(20);
+                    _openMenu = null;
                 }
-
-                await Task.Delay(50); // l'Explorateur finit de fermer le volet (premier plan compris)
-                if (request != _menuRequest || _disposed)
-                {
-                    return;
-                }
-
-                foreground = Foreground.Take(_window.Handle);
-                Log.Info($"[icône] menu demandé depuis les icônes cachées de Windows : volet fermé en {waited.ElapsedMilliseconds} ms, " +
-                         $"premier plan {(foreground ? "obtenu" : "refusé")} ({Foreground.Describe()})");
-            }
-            else if (!foreground)
-            {
-                Log.Info($"[icône] premier plan refusé avant le menu (au premier plan : {Foreground.Describe()})");
-            }
-
-            OpenMenu(request, retry);
+            };
+            _openMenu = menu;
+            menu.IsOpen = true;
         }
         catch (Exception ex)
         {
@@ -130,75 +91,43 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    private void OpenMenu(int request, bool retry)
+    /// <summary>
+    /// Met le menu ouvert au premier plan (Windows l'accorde à l'application dont on vient de cliquer l'icône), puis lui
+    /// donne le clavier : flèches, Échap et fermeture au clic extérieur.
+    /// <para>
+    /// L'ordre compte : le premier plan va directement au menu, une seule fois, avant le clavier. Donné d'abord à une
+    /// autre fenêtre de Haayaa (versions 0.1.0 et 0.1.1), il plaçait le clavier dans le menu dès l'ouverture ; le passage
+    /// du premier plan au menu le lui retirait aussitôt, et WPF ferme un menu qui perd le clavier. Vérifié avec de vrais
+    /// clics par tests/App.TrayMenu.Check.
+    /// </para>
+    /// </summary>
+    private static void Activate(ContextMenu menu)
     {
-        var menu = MenuFactory?.Invoke();
-        if (menu is null)
+        // Clavier déjà dans le menu : Haayaa était au premier plan, et le reprendre fermerait le menu.
+        if (menu.IsKeyboardFocusWithin || PresentationSource.FromVisual(menu) is not HwndSource source)
         {
             return;
         }
 
-        menu.Placement = PlacementMode.MousePoint;
-        menu.StaysOpen = false;
-        var openedAt = 0L;
-        menu.Opened += (_, _) =>
+        if (!Foreground.Take(source.Handle))
         {
-            openedAt = Environment.TickCount64;
+            Log.Warn($"[icône] menu ouvert sans le premier plan (au premier plan : {Foreground.Describe()})");
+        }
 
-            // Le menu lui-même au premier plan : clavier (flèches, Échap) et fermeture au clic extérieur.
-            if (PresentationSource.FromVisual(menu) is HwndSource source)
-            {
-                Foreground.Take(source.Handle);
-            }
-
-            menu.Focus();
-            Keyboard.Focus(menu);
-        };
-        menu.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_openMenu, menu))
-            {
-                _openMenu = null;
-            }
-
-            // Refermé presque aussitôt alors que Haayaa n'a plus le premier plan : ce n'est ni un choix dans le menu ni
-            // Échap (Haayaa garderait le premier plan), mais Windows qui l'a repris. Un seul nouvel essai.
-            var lifetime = openedAt == 0 ? -1 : Environment.TickCount64 - openedAt;
-            if (retry && !_closingMenu && !_disposed && request == _menuRequest &&
-                lifetime is >= 0 and < ClosedTooSoonMs && !Foreground.IsOurs())
-            {
-                Log.Info($"[icône] menu refermé par Windows au bout de {lifetime} ms (au premier plan : {Foreground.Describe()}) : nouvel essai");
-                _ = ShowMenuAsync(retry: false);
-            }
-        };
-
-        _openMenu = menu;
-        menu.IsOpen = true;
+        menu.Focus();
     }
 
-    /// <summary>Ferme le menu ouvert (sans le rouvrir).</summary>
     private void CloseMenu()
     {
-        if (_openMenu is not { IsOpen: true } menu)
-        {
-            return;
-        }
-
-        _closingMenu = true;
-        try
+        if (_openMenu is { IsOpen: true } menu)
         {
             menu.IsOpen = false;
-        }
-        finally
-        {
-            _closingMenu = false;
         }
     }
 
     public void Dispose()
     {
         _disposed = true;
-        _menuRequest++;
         CloseMenu();
         _icon.Dispose();
     }

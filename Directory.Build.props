@@ -8,7 +8,7 @@
     <Product>Haayaa</Product>
     <Company>Haayaa</Company>
     <Authors>Haayaa</Authors>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <NeutralLanguage>fr-FR</NeutralLanguage>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

@@ -1,8 +1,9 @@
 using Haayaa.Native.Interop;
+using Haayaa.Native.Taskbar;
 
 namespace Haayaa.Native.Windows;
 
-/// <summary>Premier plan : le donner à une fenêtre de l'application, savoir qui l'a.</summary>
+/// <summary>Premier plan : le donner à une fenêtre de l'application, le rendre, savoir qui l'a.</summary>
 public static class Foreground
 {
     /// <summary>
@@ -39,6 +40,20 @@ public static class Foreground
         }
 
         return User32.GetForegroundWindow() == hwnd;
+    }
+
+    /// <summary>
+    /// Rend le premier plan à la fenêtre qui l'avait, tant que l'application l'a encore. Fermée ou réduite entre-temps,
+    /// cette fenêtre laisse la place à la première fenêtre d'application affichée, sinon au bureau.
+    /// </summary>
+    public static void GiveBack(IntPtr hwnd)
+    {
+        if (!User32.IsWindowVisible(hwnd) || User32.IsIconic(hwnd) || TaskbarWindows.IsCloaked(hwnd))
+        {
+            hwnd = TaskbarWindows.Enumerate().FirstOrDefault(h => !User32.IsIconic(h), User32.GetShellWindow());
+        }
+
+        User32.SetForegroundWindow(hwnd);
     }
 
     /// <summary>Fenêtre au premier plan, pour le journal : classe et exécutable.</summary>

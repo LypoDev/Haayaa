@@ -203,6 +203,12 @@ public sealed class DockModel : IDisposable
     /// <summary>Vrai si le crochet shell (notifications de fenêtres) est actif.</summary>
     public bool HookRegistered => _hook.IsRegistered;
 
+    /// <summary>
+    /// Fenêtre du dock. Elle n'est au premier plan que le temps d'un menu ou d'un panneau : l'application en cours garde
+    /// son repère d'application active.
+    /// </summary>
+    public IntPtr DockHandle { get; set; }
+
     /// <summary>Affiche aussi les applications ouvertes non épinglées.</summary>
     public bool ShowRunningApps
     {
@@ -275,7 +281,11 @@ public sealed class DockModel : IDisposable
         }
 
         _zOrder = handles;
-        _foreground = User32.GetForegroundWindow();
+        if (User32.GetForegroundWindow() is var foreground && foreground != DockHandle)
+        {
+            _foreground = foreground;
+        }
+
         Rebuild();
     }
 
@@ -394,6 +404,11 @@ public sealed class DockModel : IDisposable
 
     private void OnWindowActivated(IntPtr hwnd)
     {
+        if (hwnd == IntPtr.Zero && User32.GetForegroundWindow() == DockHandle)
+        {
+            return; // menu ou panneau du dock ouvert (Windows annonce zéro : le dock n'est pas une application)
+        }
+
         _foreground = hwnd;
         if (hwnd != IntPtr.Zero)
         {

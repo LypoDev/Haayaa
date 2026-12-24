@@ -42,7 +42,8 @@ public interface IDockActions
 
 /// <summary>
 /// Fenêtre du dock : dock flottant centré en bas de l'écran (avec effet de loupe) ou barre latérale gauche/droite.
-/// Fenêtre transparente, toujours au premier plan, qui ne prend jamais le focus.
+/// Fenêtre transparente, toujours devant les autres, qui ne prend le focus que le temps d'un menu ou d'un panneau
+/// (<see cref="DockPopups"/>).
 /// </summary>
 public partial class DockWindow : Window
 {
@@ -58,6 +59,7 @@ public partial class DockWindow : Window
     private readonly IDockActions _actions;
     private readonly List<DockItemView> _views = new();
     private readonly DispatcherTimer _clockTimer = new();
+    private readonly DockPopups _popups;
     private readonly DockStatusArea _status;
     private DockPosition _edge = DockPosition.Bottom;
     private double _iconSize = 44;
@@ -65,7 +67,6 @@ public partial class DockWindow : Window
     private bool _magnify = true;
     private bool _showClock = true;
     private bool _hidden;
-    private int _openMenus;
     private DockItemView? _pressed;
     private Point _pressPoint;
     private bool _dragging;
@@ -75,7 +76,8 @@ public partial class DockWindow : Window
     public DockWindow(DockModel model, IDockActions actions)
     {
         InitializeComponent();
-        _status = new DockStatusArea(TrayPanel, StatusPanel);
+        _popups = new DockPopups(this);
+        _status = new DockStatusArea(TrayPanel, StatusPanel, _popups);
         _status.SizeChanged += () => LayoutChanged?.Invoke();
         _model = model;
         _actions = actions;
@@ -132,8 +134,8 @@ public partial class DockWindow : Window
 
     public bool IsHiddenState => _hidden;
 
-    /// <summary>Vrai pendant une interaction (menu ouvert, appui, glisser) : ne pas masquer le dock.</summary>
-    public bool IsBusy => _openMenus > 0 || _pressed is not null || _dragging || _status.IsBusy;
+    /// <summary>Vrai pendant une interaction (menu ou panneau ouvert, appui, glisser) : ne pas masquer le dock.</summary>
+    public bool IsBusy => _popups.IsOpen || _pressed is not null || _dragging;
 
     /// <summary>Taille d'icône effectivement utilisée (réduite si la place manque).</summary>
     public double EffectiveIconSize => _effectiveIcon;
@@ -656,7 +658,7 @@ public partial class DockWindow : Window
     private void ShowItemMenu(DockItemView view)
     {
         var item = view.Item;
-        var menu = NewMenu();
+        var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = item.Name, IsEnabled = false, FontWeight = FontWeights.SemiBold });
         if (item.WindowCount > 1)
         {
@@ -680,7 +682,12 @@ public partial class DockWindow : Window
 
         if (item.IsRunning)
         {
-            AddItem(menu, item.WindowCount > 1 ? $"Fermer les {item.WindowCount} fenêtres" : "Fermer la fenêtre", "\uE711", () => _model.CloseAll(item));
+            AddItem(menu, item.WindowCount > 1 ? $"Fermer les {item.WindowCount} fenêtres" : "Fermer la fenêtre", "\uE711", () =>
+            {
+                // D'abord le premier plan : une question de l'application (« Enregistrer ? ») doit s'ouvrir devant.
+                _popups.GiveBackForeground();
+                _model.CloseAll(item);
+            });
         }
 
         Open(menu, view);
@@ -688,17 +695,9 @@ public partial class DockWindow : Window
 
     private void ShowDockMenu()
     {
-        var menu = NewMenu();
+        var menu = new ContextMenu();
         _actions.AddDockMenuItems(menu);
         Open(menu, Panel);
-    }
-
-    private ContextMenu NewMenu()
-    {
-        var menu = new ContextMenu();
-        menu.Opened += (_, _) => _openMenus++;
-        menu.Closed += (_, _) => _openMenus = Math.Max(0, _openMenus - 1);
-        return menu;
     }
 
     private void Open(ContextMenu menu, UIElement target)
@@ -710,7 +709,7 @@ public partial class DockWindow : Window
             DockPosition.Right => PlacementMode.Left,
             _ => PlacementMode.Top,
         };
-        menu.IsOpen = true;
+        _popups.Open(menu);
     }
 
     /// <summary>Ajoute une entrée de menu (icône = glyphe de la police d'icônes).</summary>
@@ -770,6 +769,14 @@ public partial class DockWindow : Window
         {
             handled = true;
             return new IntPtr(Win32.MA_NOACTIVATE);
+        }
+
+        if (msg == (int)Win32.WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == Win32.SC_CLOSE)
+        {
+            // Alt+F4 pendant qu'un menu ou un panneau est ouvert : il se ferme, et le dock reste.
+            _popups.Close();
+            handled = true;
+            return IntPtr.Zero;
         }
 
         WindowMessage?.Invoke((uint)msg, wParam, lParam);

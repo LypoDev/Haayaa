@@ -34,6 +34,7 @@ public sealed class DockStatusArea : IDisposable
 
     private readonly WrapPanel _trayPanel;
     private readonly WrapPanel _statusPanel;
+    private readonly DockPopups _popups;
     private readonly Dispatcher _dispatcher;
     private readonly Grid _chevron;
     private readonly TextBlock _chevronGlyph;
@@ -68,7 +69,6 @@ public sealed class DockStatusArea : IDisposable
     private DateTime _popupClosedAt = DateTime.MinValue;
     private StackPanel? _trayFlyoutIcons;
     private (string Key, TrayMouseAction Action)? _afterFlyoutClosed;
-    private bool _ownMenuOpen;
     private Slider? _volumeSlider;
     private TextBlock? _volumeValue;
     private TextBlock? _muteGlyph;
@@ -76,10 +76,11 @@ public sealed class DockStatusArea : IDisposable
     private bool _syncingSlider;
     private bool _disposed;
 
-    public DockStatusArea(WrapPanel trayPanel, WrapPanel statusPanel)
+    public DockStatusArea(WrapPanel trayPanel, WrapPanel statusPanel, DockPopups popups)
     {
         _trayPanel = trayPanel;
         _statusPanel = statusPanel;
+        _popups = popups;
         _dispatcher = trayPanel.Dispatcher;
 
         _chevronGlyph = Glyph("\uE70E", 14);
@@ -143,14 +144,11 @@ public sealed class DockStatusArea : IDisposable
     /// <summary>La taille de la zone a changé (icônes ajoutées ou retirées) : le dock doit se redimensionner.</summary>
     public event Action? SizeChanged;
 
-    /// <summary>Vrai pendant qu'un panneau est ouvert (le dock ne doit pas se masquer).</summary>
     /// <summary>
     /// Menu de l'icône de Haayaa : ouvert ici, rattaché au dock comme le menu du dock lui-même. Relayé par la zone de
     /// notification, il s'ouvrait sans propriétaire hors du clic et se refermait aussitôt.
     /// </summary>
     public Func<ContextMenu?>? OwnMenuFactory { get; set; }
-
-    public bool IsBusy => _popup is { IsOpen: true } || _ownMenuOpen;
 
     /// <summary>Choisit les indicateurs affichés : réseau/son/batterie, et la zone de notification (null : aucune).</summary>
     public void SetSources(bool showSystem, NotificationAreaHost? host)
@@ -599,9 +597,7 @@ public sealed class DockStatusArea : IDisposable
         menu.PlacementTarget = target;
         menu.Placement = PlacementMode.MousePoint;
         menu.StaysOpen = false;
-        menu.Opened += (_, _) => _ownMenuOpen = true;
-        menu.Closed += (_, _) => _ownMenuOpen = false;
-        menu.IsOpen = true;
+        _popups.Open(menu);
     }
 
     private bool IsOwnIcon(TrayIconData icon) => OwnMenuFactory is not null && icon.ProcessId == (uint)Environment.ProcessId;
@@ -1150,8 +1146,6 @@ public sealed class DockStatusArea : IDisposable
         {
             if (ReferenceEquals(_popup, popup))
             {
-                _lastClosedOwner = _popupOwner;
-                _popupClosedAt = DateTime.UtcNow;
                 _popup = null;
                 _popupOwner = null;
                 _trayFlyoutIcons = null;
@@ -1169,7 +1163,11 @@ public sealed class DockStatusArea : IDisposable
         };
         _popup = popup;
         _popupOwner = owner;
-        popup.IsOpen = true;
+        _popups.Open(popup, closing: () =>
+        {
+            _lastClosedOwner = owner;
+            _popupClosedAt = DateTime.UtcNow;
+        });
     }
 
     private void ReopenFlyout(string owner)

@@ -19,7 +19,21 @@ internal static class Taskbar
         }
     }
 
-    private static IntPtr Main => Native.FindWindow("Shell_TrayWnd", null);
+    /// <summary>Barre des tâches de l'Explorateur, même masquée : le dock qui la remplace en déclare une aussi.</summary>
+    public static IntPtr Main
+    {
+        get
+        {
+            var explorer = Native.PidOf(Native.GetShellWindow());
+            var h = IntPtr.Zero;
+            do
+            {
+                h = Native.FindWindowEx(IntPtr.Zero, h, "Shell_TrayWnd", null);
+            }
+            while (h != IntPtr.Zero && Native.PidOf(h) != explorer);
+            return h;
+        }
+    }
 
     /// <summary>Position de l'icône de Haayaa, dans la barre ou dans les icônes cachées (volet ouvert au besoin).</summary>
     public static (int X, int Y) FindIcon(bool hidden)
@@ -88,6 +102,10 @@ internal static class Taskbar
 
         return list;
     }
+
+    /// <summary>Entrée du menu qui a le clavier.</summary>
+    public static string? Selection(IntPtr menu) => menu == IntPtr.Zero ? null
+        : AutomationElement.FromHandle(menu).FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true))?.Current.Name;
 
     private static void OpenOverflow()
     {

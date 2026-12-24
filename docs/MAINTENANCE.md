@@ -32,10 +32,10 @@ Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[g
 
 - `dotnet test` : 323 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
   touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
-- `tests/App.TrayMenu.Check` : menu de l'icône de notification, avec de vrais clics dans la barre des tâches de Windows
-  (icône visible ou cachée, délai d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris). Il prend la souris
-  et le premier plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône, ou
-  depuis l'onglet Actions (« Menu de l'icône »).
+- `tests/App.TrayMenu.Check` : menu de l'icône de notification, menus et panneaux du dock, avec de vrais clics (délai
+  d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris, retour à l'application active). Il prend la souris
+  et le premier plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône ou au
+  dock, ou depuis l'onglet Actions (« Menus de l'icône et du dock »).
 - `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
 - `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
 - `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une
@@ -47,15 +47,15 @@ des tâches ; `--render-ui` n'accroche rien au bureau.
 **Manuels, avant chaque publication** : ce qui dépend d'une vraie saisie ou du vrai bureau n'est pas automatisé.
 
 - Touche Windows et Ctrl+Échap (voir le tableau ci-dessus).
-- Clic droit sur les icônes du dock, dont celle de Haayaa ; panneaux Réseau, Son et Batterie.
+- Clic droit sur les icônes de notification affichées dans le dock ; contenu des panneaux Réseau, Son et Batterie.
 - Glisser-déposer dans le lanceur (groupes, épingles) et dans le dock.
 - Une fenêtre agrandie ou en plein écran masque le dock, qui revient ensuite.
 - Redémarrage de l'Explorateur, veille puis reprise, ajout d'un écran ou changement d'échelle.
 - « Fin de tâche » sur Haayaa dans le Gestionnaire des tâches : la barre de Windows revient aussitôt (gardien).
 - Installation avec `HaayaaApp-win-Setup.exe`, mise à jour et désinstallation, sur une machine de test.
 
-D'autres essais avec de vrais clics sont possibles sur le modèle de `tests/App.TrayMenu.Check` (dock, lanceur) : ils
-prennent le clavier et la souris, donc toujours sur une machine dédiée, jamais sur un poste utilisé.
+D'autres essais avec de vrais clics sont possibles sur le modèle de `tests/App.TrayMenu.Check` (lanceur, glisser-déposer) :
+ils prennent le clavier et la souris, donc toujours sur une machine dédiée, jamais sur un poste utilisé.
 
 **Endurance** : `tools/endurance.ps1` relève en lecture seule la mémoire, les handles et les objets GDI/USER de
 Haayaa et de ses moteurs WebView2 pendant plusieurs heures, puis résume leur évolution par heure. Une fuite se voit à
@@ -89,11 +89,11 @@ Trois fichiers dépassent 900 lignes. Ils mélangent plusieurs responsabilités 
 
 | Fichier | Lignes | Découpage proposé |
 |---|---|---|
-| `src/App.Host/Dock/DockStatusArea.cs` | 1 412 | Icônes de notification, panneau Réseau, panneau Son, panneau Batterie, menu de l'icône de Haayaa |
+| `src/App.Host/Dock/DockStatusArea.cs` | 1 410 | Icônes de notification, panneau Réseau, panneau Son, panneau Batterie, menu de l'icône de Haayaa |
 | `src/App.Host/Launcher/LauncherWindow.xaml.cs` | 1 146 | Accueil (groupes, épingles, glisser-déposer), liste alphabétique, recherche, tuiles |
-| `src/App.Host/Dock/DockController.cs` | 951 | Remplacement de la barre des tâches et masquage devant les fenêtres agrandies, applications épinglées et fenêtres ouvertes, messages de Windows |
+| `src/App.Host/Dock/DockController.cs` | 952 | Remplacement de la barre des tâches et masquage devant les fenêtres agrandies, applications épinglées et fenêtres ouvertes, messages de Windows |
 
-À surveiller ensuite : `AppHost.cs` (800 lignes), `DockWindow.xaml.cs` (793), `NotificationAreaHost.cs` (740).
+À surveiller ensuite : `AppHost.cs` (850 lignes), `DockWindow.xaml.cs` (800), `NotificationAreaHost.cs` (740).
 
 Méthode : d'abord des classes partielles par domaine (aucun changement de comportement, relecture facile), puis
 extraire la logique pure dans des classes testées, comme `StartKeyTracker` (touche Windows) ou `TaskbarGuardCommand`

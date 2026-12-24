@@ -40,8 +40,8 @@ internal sealed class Timeline : IDisposable
     }
 
     /// <summary>
-    /// Autre programme passé au premier plan entre l'appel à <see cref="Watch"/> et la fermeture du menu (une fenêtre
-    /// s'ouvre parfois toute seule sur une machine neuve). Ce qui passe au premier plan ensuite ne compte pas.
+    /// Autre programme passé au premier plan pendant l'essai (une fenêtre s'ouvre parfois toute seule sur une machine
+    /// neuve). Quand le menu s'est refermé tout seul, ce qui passe au premier plan ensuite ne compte pas.
     /// </summary>
     public string? Intruder
     {
@@ -54,16 +54,7 @@ internal sealed class Timeline : IDisposable
         }
     }
 
-    /// <summary>Surveille le premier plan : le menu va être demandé.</summary>
-    public void Watch()
-    {
-        lock (_lines)
-        {
-            _watching = true;
-        }
-    }
-
-    /// <summary>Menu ouvert : sa fermeture mettra fin à la surveillance.</summary>
+    /// <summary>Menu ouvert : s'il se ferme tout seul, la surveillance du premier plan s'arrête.</summary>
     public void MenuOpened(IntPtr menu)
     {
         lock (_lines)
@@ -74,6 +65,15 @@ internal sealed class Timeline : IDisposable
         Note("menu ouvert");
     }
 
+    /// <summary>L'essai va fermer le menu : la surveillance continue.</summary>
+    public void MenuClosing()
+    {
+        lock (_lines)
+        {
+            _menu = IntPtr.Zero;
+        }
+    }
+
     public void Note(string text)
     {
         lock (_lines)
@@ -82,13 +82,14 @@ internal sealed class Timeline : IDisposable
         }
     }
 
+    /// <summary>Nouvel essai : le premier plan est surveillé dès maintenant.</summary>
     public void Restart()
     {
         lock (_lines)
         {
             _lines.Clear();
             _clock.Restart();
-            _watching = false;
+            _watching = true;
             _menu = IntPtr.Zero;
             _intruder = null;
         }
@@ -149,6 +150,6 @@ internal sealed class Timeline : IDisposable
     private bool IsOtherProgram(IntPtr hwnd)
     {
         var pid = Native.PidOf(hwnd);
-        return pid != _pid && pid != Environment.ProcessId && pid != Native.PidOf(Native.FindWindow("Shell_TrayWnd", null));
+        return pid != _pid && pid != Environment.ProcessId && pid != Native.PidOf(Native.GetShellWindow());
     }
 }

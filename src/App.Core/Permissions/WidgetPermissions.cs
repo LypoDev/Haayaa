@@ -30,6 +30,9 @@ public static class WidgetPermissions
     /// <summary>Lecture des événements des agendas ajoutés dans Haayaa (Réglages › Agendas).</summary>
     public const string CalendarsRead = "calendars.read";
 
+    /// <summary>Lumières Philips Hue : état et commandes du pont Hue et de l'application Hue Sync.</summary>
+    public const string Hue = "hue";
+
     private static readonly Dictionary<string, PermissionInfo> s_infos = new(StringComparer.Ordinal)
     {
         [SystemRead] = new(SystemRead, "Informations système",
@@ -53,10 +56,13 @@ public static class WidgetPermissions
         [CalendarsRead] = new(CalendarsRead, "Vos agendas",
             "Lire les événements des agendas que vous avez ajoutés dans Haayaa (titre, horaires, lieu). Le widget ne voit pas leurs adresses.",
             "\uE787", true),
+        [Hue] = new(Hue, "Lumières Philips Hue",
+            "Voir l'état de vos lumières et les piloter : allumage, luminosité, scènes, et synchronisation avec l'application Hue Sync.",
+            "\uEA80", true),
     };
 
     /// <summary>Toutes les permissions connues, dans l'ordre d'affichage.</summary>
-    public static IReadOnlyList<string> All { get; } = new[] { SystemRead, Network, Storage, ThemeRead, Notifications, Media, CalendarsRead };
+    public static IReadOnlyList<string> All { get; } = new[] { SystemRead, Network, Storage, ThemeRead, Notifications, Media, CalendarsRead, Hue };
 
     public static bool IsKnown(string permission) => s_infos.ContainsKey(permission);
 

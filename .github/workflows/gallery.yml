@@ -1,0 +1,50 @@
+# Galerie de widgets : à chaque envoi sur main qui touche au dossier gallery/, prépare une archive par widget et la liste
+# que Haayaa affiche dans l'onglet « Disponibles », puis les publie sur la branche « gallery ».
+# Proposer un widget ou sa nouvelle version ne demande donc pas de publier une version de Haayaa.
+name: Galerie de widgets
+
+on:
+  push:
+    branches: [main]
+    paths: ['gallery/**', 'build/gallery.ps1', '.github/workflows/gallery.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gallery
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Galerie déjà publiée
+        # La branche n'existe pas encore la toute première fois.
+        run: |
+          if [ -n "$(git ls-remote origin refs/heads/gallery)" ]; then
+            git fetch --depth 1 origin gallery
+            git worktree add -B gallery published FETCH_HEAD
+          else
+            git worktree add --orphan -b gallery published
+          fi
+
+      - name: Paquets
+        shell: pwsh
+        run: ./build/gallery.ps1 -OutputDir published
+
+      - name: Publication
+        run: |
+          git -C published add --all
+          if git -C published diff --cached --quiet; then
+            echo "Rien de nouveau."
+            exit 0
+          fi
+          git -C published -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --message "Galerie de widgets (${GITHUB_SHA::7})"
+          git push origin gallery

@@ -1,6 +1,6 @@
-# Menu de l'icône de notification, menus et panneaux du dock, essayés avec de vrais clics sur un vrai bureau Windows
-# (tests/App.TrayMenu.Check). Lancé quand une demande de fusion touche à l'icône, au dock ou aux fenêtres, et à la main
-# depuis l'onglet Actions.
+# Menu de l'icône de notification, menus et panneaux du dock, installation d'un widget de la galerie, essayés avec de vrais
+# clics sur un vrai bureau Windows (tests/App.TrayMenu.Check). Lancé quand une demande de fusion touche à l'icône, au dock,
+# aux fenêtres ou à la galerie, et à la main depuis l'onglet Actions.
 name: Menus de l'icône et du dock
 
 on:
@@ -8,6 +8,10 @@ on:
     paths:
       - .github/workflows/menu-icone.yml
       - src/App.Host/Services/TrayIcon.cs
+      - src/App.Host/Services/GalleryService.cs
+      - src/App.Host/Services/WidgetActions.cs
+      - src/App.Host/UI/AddWidgetPanel.*
+      - src/App.Host/UI/PermissionDialog.*
       - src/App.Host/Dock/**
       - src/App.Host/AppHost.cs
       - src/App.Host/App.Host.csproj
@@ -31,7 +35,7 @@ jobs:
       matrix:
         # Windows Server 2025 a la barre des tâches de Windows 11 ; windows-11-arm est un vrai Windows 11.
         os: [windows-2025, windows-11-arm]
-        essai: [icone, dock-fermeture, dock-usage]
+        essai: [icone, dock-fermeture, dock-usage, galerie]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -59,7 +63,11 @@ jobs:
           Get-Process WWAHost, ServerManager, wsl, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 10
 
-      - name: Essai des menus
+      - name: Galerie à essayer
+        if: matrix.essai == 'galerie'
+        run: ./build/gallery.ps1
+
+      - name: Essai
         run: >
           ./tests/App.TrayMenu.Check/bin/Release/net10.0-windows/Haayaa.TrayMenuCheck.exe
           ${{ matrix.essai }}

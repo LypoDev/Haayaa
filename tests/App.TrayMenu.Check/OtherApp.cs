@@ -65,6 +65,9 @@ internal sealed class OtherApp : IDisposable
         Thread.Sleep(400);
     }
 
+    /// <summary>Réduite, pour laisser la place aux fenêtres de Haayaa.</summary>
+    public void Minimize() => _form.Invoke(() => _form.WindowState = FormWindowState.Minimized);
+
     /// <summary>Agrandie, et derrière le dock comme toute application.</summary>
     public void Maximize() => _form.Invoke(() =>
     {

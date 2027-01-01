@@ -1,0 +1,142 @@
+/* Philips Hue : luminosité, scènes et modes de synchronisation, dans le même ordre que l'application Hue Sync. */
+.card { container-type: size; padding: 12px 16px 14px; gap: 10px; }
+.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Lueur pendant la synchronisation (fixe : aucune animation continue). */
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity .6s;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 90% at 0% 0%, #ff3d5a, transparent 70%),
+    radial-gradient(60% 80% at 100% 0%, #ffa52e, transparent 70%),
+    radial-gradient(80% 80% at 70% 115%, #6a5cff, transparent 70%);
+}
+.syncing .glow { opacity: .6; }
+html[data-theme="light"] .syncing .glow { opacity: .5; }
+
+.header { margin-bottom: -4px; }
+.header .title { flex: 0 1 auto; }
+.header .icon-btn + .icon-btn { margin-left: -4px; }
+.state { flex: 1 0 auto; font-size: 11.5px; text-align: right; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.state:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--success); }
+.state.warn { color: var(--warning); }
+.state.warn::before { background: var(--warning); }
+
+/* ---------------------------------------------------------------- Allumage et luminosité */
+
+.light { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.light .tabular { min-width: 36px; text-align: right; font-size: 12px; }
+#power { margin-left: -2px; border-radius: 50%; background: var(--fill-strong); }
+#power[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+#power:hover { filter: brightness(1.15); }
+#brightness { --at: 0; flex: 1; min-width: 0; height: 22px; margin: 0; appearance: none; background: none; cursor: pointer; outline: none; }
+#brightness::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--accent) calc(9px + (100% - 18px) * var(--at)), var(--fill-strong) 0);
+}
+#brightness::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+}
+#brightness:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dark-room #brightness { opacity: .45; }
+
+/* ---------------------------------------------------------------- Scènes et modes */
+
+.modes { --disc: clamp(34px, 18cqh, 84px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.modes button, .levels button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s, color .15s, opacity .15s;
+}
+.modes button { gap: 4px; padding: 0; }
+.modes .unavailable { opacity: .5; }
+.disc {
+  width: var(--disc);
+  height: var(--disc);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fill-strong);
+  color: var(--text);
+  transition: background .15s, color .15s, transform .1s;
+}
+.disc .i { width: calc(var(--disc) * .5); height: calc(var(--disc) * .5); }
+.modes button:hover .disc { background: var(--hover); }
+.modes button:active .disc { transform: scale(.94); }
+/* Cerclé : ce qui est affiché. Plein : la synchronisation en cours. */
+.modes .current .disc { box-shadow: inset 0 0 0 2px var(--accent); }
+.modes .current .name { color: var(--text); }
+.modes .running .disc { background: var(--accent); color: var(--accent-text); box-shadow: none; }
+.modes .running .name { color: var(--text); font-weight: 600; }
+
+/* ---------------------------------------------------------------- Zone du bas : intensité, scènes ou message */
+
+.area { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.levels button { gap: 1px; padding: 5px 2px; border-radius: 10px; background: var(--fill); font-size: 11.5px; }
+.levels .i { width: 28px; height: 16px; }
+.levels button:hover { background: var(--fill-strong); color: var(--text); }
+.levels .current { background: var(--hover); color: var(--text); font-weight: 600; }
+.levels button:disabled { opacity: .5; background: var(--fill); cursor: default; }
+
+.sync { display: block; flex: none; width: 100%; border-radius: 999px; padding: 8px 14px; font-weight: 600; background: var(--accent); color: var(--accent-text); }
+.sync:hover { background: var(--accent); filter: brightness(1.08); }
+.syncing .sync, .syncing .sync:hover { background: #d9343a; color: #fff; }
+
+.scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); grid-auto-rows: 36px; align-content: start; gap: 6px; margin-right: -8px; padding-right: 8px; }
+.scenes button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px 0 6px; border: 0; border-radius: 18px; background: var(--fill); color: var(--text); font-size: 12px; cursor: pointer; transition: background .15s; }
+.scenes button:hover { background: var(--fill-strong); }
+.scenes .current { background: var(--hover); box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
+.swatch { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--fill-strong); box-shadow: inset 0 0 0 1px var(--line); }
+
+.notice { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.notice strong { display: block; font-weight: 600; }
+.notice .btn { flex: none; }
+
+/* Commande en cours : visible seulement si elle dure (arrêt de la synchronisation avant une scène, par exemple). */
+.light, .modes, .scenes { transition: opacity .2s; }
+.busy .light, .busy .modes, .busy .scenes { opacity: .55; transition-delay: .35s; }
+
+.modes button:focus-visible, .scenes button:focus-visible { outline: none; }
+.modes button:focus-visible .disc, .levels button:focus-visible, .scenes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------- Réglages du widget */
+
+.options { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.options .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.options small { display: block; font-size: 11.5px; }
+.options .field { width: 60%; }
+
+/* ---------------------------------------------------------------- Petites et grandes tailles (surface intérieure de la carte) */
+
+@container (max-height: 216px) { .levels .name { display: none; } .levels button { padding: 4px 2px; } .area { gap: 6px; } .header { margin-bottom: -8px; } }
+@container (max-height: 188px) { .levels { display: none; } }
+@container (max-height: 158px) {
+  .header { min-height: 24px; margin-bottom: -10px; }
+  .light { margin-bottom: -4px; }
+  .modes { margin-bottom: -4px; }
+  .modes .name, .notice .small { display: none; }
+  .scenes { grid-auto-rows: 32px; }
+}
+@container (max-width: 290px) { .header .title { display: none; } .state { flex: 1; text-align: left; } .notice { gap: 8px; } }
+@container (max-width: 215px) and (max-height: 230px) { .notice .small { display: none; } }
+@container (max-width: 215px) { .levels .name, .sync .more, #open { display: none; } }
+@container (min-height: 340px) { .modes button, .levels button { gap: 6px; font-size: 13.5px; } .levels button { padding: 12px 2px; } .area { gap: 16px; } }

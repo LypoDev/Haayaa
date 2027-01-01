@@ -28,3 +28,19 @@ jobs:
 
       - name: Tests
         run: dotnet test tests/App.Core.Tests/App.Core.Tests.csproj -c Release --no-build
+
+  gallery:
+    # Même système que la publication (gallery.yml).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Galerie de widgets
+        # Un widget de gallery/ modifié doit changer de version : comparaison avec ceux déjà publiés.
+        shell: pwsh
+        run: |
+          if (git ls-remote origin refs/heads/gallery) {
+              git fetch --depth 1 origin gallery
+              git worktree add --detach artifacts/gallery FETCH_HEAD
+          }
+          ./build/gallery.ps1

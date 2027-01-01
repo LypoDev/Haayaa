@@ -21,6 +21,9 @@ public static class AppInfo
     /// <summary>Dépôt du projet : code source et publications (mises à jour).</summary>
     public const string RepositoryUrl = "https://github.com/LypoDev/Haayaa";
 
+    /// <summary>Galerie de widgets à télécharger : branche « gallery » du dépôt.</summary>
+    public const string GalleryUrl = "https://raw.githubusercontent.com/LypoDev/Haayaa/gallery/";
+
     /// <summary>Version de l'application (x.y.z).</summary>
     public static string Version { get; } = ResolveVersion();
 

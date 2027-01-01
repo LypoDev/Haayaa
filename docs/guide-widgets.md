@@ -106,7 +106,7 @@ disponible, avec ou sans SDK : il est injecté avant le chargement de la page.
 
 | Champ | Obligatoire | Description |
 |---|---|---|
-| `id` | oui | Identifiant unique : 3 à 64 caractères parmi `a-z`, `0-9`, `.`, `_`, `-`, commençant et finissant par une lettre ou un chiffre. Conseil : `auteur.nom` (le préfixe `haayaa.` est utilisé par les widgets intégrés, dont un widget tiers ne peut pas reprendre l'identifiant). |
+| `id` | oui | Identifiant unique : 3 à 64 caractères parmi `a-z`, `0-9`, `.`, `_`, `-`, commençant et finissant par une lettre ou un chiffre. Conseil : `auteur.nom` (le préfixe `haayaa.` est celui des widgets de Haayaa ; un widget tiers ne peut pas reprendre l'identifiant d'un widget intégré). |
 | `name` | oui | Nom affiché (64 caractères au plus). |
 | `version` | oui | `1.0`, `1.0.0` ou `1.0.0-beta.1`. |
 | `author`, `description`, `category` | non | Affichés dans le panneau « Ajouter un widget » et les réglages. |
@@ -135,6 +135,7 @@ IndexedDB : propre à chaque instance) et utiliser `app.log`, `app.permissions` 
 | `notifications` | Notifications | `app.notifications` : notifications immédiates ou programmées (7 jours au plus) |
 | `media` | Contrôle multimédia | `app.media` : titre en cours, pochette, commandes lecture/pause/suivant/précédent |
 | `calendars.read` | Vos agendas | `app.calendars` : événements des agendas que l'utilisateur a ajoutés dans Haayaa (lien iCal ou fichier .ics) ; jamais leurs adresses |
+| `hue` | Lumières Philips Hue | `app.hue` : état et commande des lumières (pont Hue) et de leur synchronisation (application Hue Sync) ; jamais la clé ni l'adresse du pont |
 
 L'utilisateur accepte ou refuse **chaque** permission à l'installation, et peut changer d'avis ensuite (le widget est
 alors rechargé). Un appel sans la permission échoue avec l'erreur `permission_denied`, vérifiée par l'application et
@@ -253,6 +254,46 @@ await app.calendars.manage(); // ouvre Réglages › Agendas (au plus une fois t
 Les dates s'analysent avec `new Date(event.start)` (format local, sans fuseau). `events()` accepte aussi des objets
 `Date` (seule la date compte).
 
+### `app.hue` — permission `hue`
+
+Lumières Philips Hue : le pont (`bridge`) et l'application Hue Sync (`sync`), chacun avec son état
+([mode d'emploi](README.md#widget-philips-hue)). Haayaa n'y est relié que pendant un abonnement : abonnez-vous avant
+d'envoyer une commande.
+
+```js
+const stop = app.hue.subscribe((h) => render(h)); // à chaque changement, d'où qu'il vienne
+const h = await app.hue.get();
+// { bridge: { status, rooms: [{ id, name, lights, on, brightness, syncing, scenes: [{ id, name, active, colors }] }] },
+//   sync: { status, mode, intensity, brightness } } — une partie manque tant qu'elle est inconnue
+
+// Pont Hue
+await app.hue.setLights(room.id, { on: true });        // ou { brightness: 60 } : allume la pièce si elle est éteinte
+await app.hue.recallScene(scene.id);
+await app.hue.link();                                  // l'utilisateur a une minute pour appuyer sur le bouton du pont
+await app.hue.cancelLink();
+await app.hue.unlink();                                // oublie le pont
+
+// Hue Sync
+await app.hue.start('music');                          // démarre dans ce mode, ou change de mode ; par défaut, le dernier
+await app.hue.setIntensity('high');                    // pendant la synchronisation seulement
+await app.hue.setBrightness(60);
+await app.hue.stop();
+await app.hue.open();                                  // affiche Hue Sync (au plus une fois toutes les 2 secondes)
+```
+
+| Champ | Valeurs |
+|---|---|
+| `bridge.status` | `none` (pas relié), `searching`, `press` (bouton du pont attendu), `notFound`, `expired` (bouton non pressé), `connecting`, `connected`, `unreachable` (injoignable, nouveaux essais en cours), `refused` (à relier de nouveau) |
+| `rooms` | Pièces, puis zones, puis « Toute la maison » (s'il y a plusieurs pièces) ; en tête, celles que Hue Sync peut synchroniser. `syncing` : une synchronisation tient leurs lumières |
+| `colors` | Quatre couleurs au plus, `#rrggbb` |
+| `sync.status` | `ready` (à l'arrêt), `syncing`, ou, sans autre champ : `missing` (pas installé), `closed`, `starting`, `locked` (« Commande tierce » désactivée). `noBridge` : Hue Sync ne joint pas le pont |
+| `mode` | `video`, `games`, `music`, ou `scenes` (annoncé, mais ne se commande pas) |
+| `intensity` | `subtle`, `moderate`, `high`, `extreme` ; absente pour les scènes |
+| `brightness` | De 0 à 100. Les appels rapprochés (curseur) sont permis : le dernier l'emporte |
+
+Les commandes renvoient `true` une fois le changement confirmé, `false` si le pont ou Hue Sync n'est pas joignable ou ne
+réagit pas. Éteindre ou choisir une scène arrête d'abord la synchronisation de la pièce.
+
 ### Journal
 
 `app.log('message', objet)` écrit dans le journal de Haayaa (`%LOCALAPPDATA%\Haayaa\logs`). Les erreurs JavaScript
@@ -339,6 +380,8 @@ Fournis par `widget.js` :
 - **Mise à jour** : installez la nouvelle version avec le même `id` ; elle remplace l'ancienne (les données de
   stockage des instances sont conservées). Une nouvelle permission demandée est soumise à l'utilisateur.
 - **Désinstallation** : Réglages › Widgets.
+- **Galerie** : pour que votre widget apparaisse dans l'onglet « Disponibles » de Haayaa, proposez-le par une pull request dans
+  le dossier [`gallery/`](../gallery/README.md).
 
 ## Déboguer
 

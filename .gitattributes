@@ -1,5 +1,7 @@
 # Fins de ligne normalisées : LF dans le dépôt, celles de Windows pour les scripts et la solution.
 * text=auto
+# Widgets de la galerie : mêmes octets dans le dépôt, sur les machines de GitHub et sous Windows.
+gallery/** text=auto eol=lf
 *.sln text eol=crlf
 *.ps1 text eol=crlf
 *.cmd text eol=crlf

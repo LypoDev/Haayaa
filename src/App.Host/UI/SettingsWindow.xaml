@@ -197,6 +197,45 @@
                         </Grid>
                     </Border>
 
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <RadioButton x:Name="InstalledTab" Style="{StaticResource SegmentRadio}" GroupName="WidgetTabs" Content="Installés" IsChecked="True"
+                                     Checked="OnWidgetTabChanged" />
+                        <RadioButton x:Name="AvailableTab" Style="{StaticResource SegmentRadio}" GroupName="WidgetTabs" Content="Disponibles"
+                                     Checked="OnWidgetTabChanged" ToolTip="D'autres widgets à télécharger depuis la galerie de Haayaa" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="AvailablePanel" Visibility="Collapsed">
+                        <ItemsControl x:Name="GalleryList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="44" Height="44" CornerRadius="11" Background="{Binding TileBrush}" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" FontSize="19" Foreground="White"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="14,0,16,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                                <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" FontSize="11.5" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource BodyText}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding PermissionSummary}" Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="{Binding ActionText}" IsEnabled="{Binding CanAct}" Tag="{Binding}" Click="OnDownloadWidget"
+                                                    Style="{StaticResource PrimaryButton}" VerticalAlignment="Top" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="GalleryMessage" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,30,0,0" />
+                        <Button x:Name="GalleryRetry" Content="Réessayer" HorizontalAlignment="Center" Margin="0,14,0,0" Click="OnRetryGallery" />
+                    </StackPanel>
+
                     <ItemsControl x:Name="WidgetList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -221,6 +260,8 @@
                                             <TextBlock Text="{Binding PermissionSummary}" Style="{StaticResource MutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                            <Button Content="{Binding UpdateText}" Tag="{Binding}" Click="OnUpdateWidget" Style="{StaticResource PrimaryButton}"
+                                                    Margin="0,0,0,6" Visibility="{Binding UpdateVisibility}" HorizontalAlignment="Stretch" />
                                             <Button Content="Ajouter au bureau" Tag="{Binding}" Click="OnAddToDesktop" HorizontalAlignment="Stretch" />
                                             <Button Content="Autorisations…" Tag="{Binding}" Click="OnEditPermissions" Margin="0,6,0,0"
                                                     Visibility="{Binding PermissionsButtonVisibility}" HorizontalAlignment="Stretch" />
@@ -457,7 +498,7 @@
                         </StackPanel>
                     </ui:SettingRow>
                     <ui:SettingRow Glyph="&#xE823;" Title="Rechercher automatiquement"
-                                   Description="Vérifie les nouvelles versions sur GitHub deux minutes après le démarrage puis toutes les 12 heures, et les télécharge en arrière-plan.">
+                                   Description="Vérifie les nouvelles versions sur GitHub deux minutes après le démarrage puis toutes les 12 heures, et les télécharge en arrière-plan. Les widgets venus de la galerie sont aussi tenus à jour.">
                         <CheckBox x:Name="AutoUpdateToggle" Style="{StaticResource ToggleSwitch}" Click="OnAutoUpdateChanged" />
                     </ui:SettingRow>
                     <ui:SettingRow Glyph="&#xE72E;" Title="Accueil et vie privée"

@@ -195,7 +195,7 @@ public class ManifestValidatorTests
 
     public static IEnumerable<object[]> ShippedWidgetFolders()
     {
-        foreach (var dir in Directory.EnumerateDirectories(Path.Combine(TestData.RepoRoot, "widgets")))
+        foreach (var dir in new[] { "widgets", "gallery" }.SelectMany(d => Directory.EnumerateDirectories(Path.Combine(TestData.RepoRoot, d))))
         {
             yield return new object[] { Path.GetRelativePath(TestData.RepoRoot, dir) };
         }

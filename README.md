@@ -32,7 +32,8 @@ Gratuit et open source · Windows 10 et 11 (64 bits) · Mises à jour automatiqu
 
 ### Des widgets sur le fond d'écran
 
-- **Huit widgets intégrés**, à disposer librement sur chacun de vos écrans.
+- **Huit widgets intégrés**, et [d'autres à télécharger](#dautres-widgets-à-télécharger) si vous en voulez, à disposer
+  librement sur chacun de vos écrans.
 - **Toujours à leur place** : derrière les icônes du bureau (ou au-dessus, au choix), jamais devant vos fenêtres. Ils
   restent visibles après « Afficher le bureau » (Win+D) et gardent leur position exacte sur chaque écran, même avec
   des échelles différentes.
@@ -52,6 +53,15 @@ Gratuit et open source · Windows 10 et 11 (64 bits) · Mises à jour automatiqu
 | Tâches | Une liste de tâches à cocher, à filtrer et à réordonner par glisser-déposer |
 | Note rapide | Des pense-bêtes enregistrés automatiquement, autant que nécessaire |
 | Lecteur média | Le titre en cours (Spotify, navigateur…), sa pochette et ses commandes |
+
+#### D'autres widgets à télécharger
+
+Dans « Ajouter un widget » ou Réglages › Widgets, l'onglet **Disponibles** propose des widgets qui ne sont pas livrés avec
+Haayaa. Vous installez ceux qui vous plaisent, Haayaa les tient à jour.
+
+| Widget | Ce qu'il affiche |
+|---|---|
+| Philips Hue | Vos lumières, pièce par pièce : allumage, luminosité, scènes, et synchronisation avec la musique, les jeux ou les vidéos (application Hue Sync) |
 
 ### Un dock à la place de la barre des tâches
 
@@ -135,6 +145,8 @@ d'accueil vous laisse choisir d'emblée : dock, touche Windows, démarrage avec 
 | Ajouter, déplacer ou supprimer des widgets | Win+Maj+E (ou clic droit sur le dock › Mode édition des widgets) |
 | Ouvrir le lanceur d'applications | Touche Windows, ou bouton Démarrer du dock |
 | Voir vos agendas dans le Calendrier | Réglages › Agendas : collez le lien iCal de l'agenda, ou importez un fichier .ics |
+| Télécharger d'autres widgets | « Ajouter un widget » ou Réglages › Widgets, onglet « Disponibles » |
+| Piloter vos lumières Philips Hue | Installez le widget Philips Hue (onglet « Disponibles »), cliquez sur Scènes › « Relier le pont », puis appuyez sur le bouton du pont |
 | Retrouver la barre des tâches de Windows | Réglages › Dock › Remplacer la barre des tâches |
 
 ## Mises à jour
@@ -154,9 +166,10 @@ tâches de Windows est rétablie et le lancement avec Windows est retiré. Vos r
 ## Vie privée
 
 Haayaa ne collecte aucune donnée : pas de télémétrie, pas de compte. Il ne se connecte qu'à GitHub, pour les mises à
-jour, à Open-Meteo, pour le widget Météo (la ville que vous choisissez), et aux liens des agendas que vous ajoutez ;
-les mises à jour et la météo se coupent dès l'écran d'accueil. Un widget n'accède à Internet que si vous l'y
-autorisez. Le détail de chaque connexion est dans la [Code signing policy](CODE_SIGNING_POLICY.md).
+jour et les widgets à télécharger, à Open-Meteo, pour le widget Météo (la ville que vous choisissez), aux liens des
+agendas que vous ajoutez et, si vous le reliez, à votre pont Philips Hue ; les mises à jour et la météo se coupent dès
+l'écran d'accueil. Un widget n'accède à Internet que si vous l'y autorisez. Le détail de chaque connexion est dans la
+[Code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Bon à savoir
 

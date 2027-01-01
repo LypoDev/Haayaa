@@ -39,17 +39,24 @@ transmet d'informations à d'autres systèmes que dans les cas suivants :
 | Service | Quand | Ce qui est envoyé | Pour le désactiver |
 |---|---|---|---|
 | GitHub (`api.github.com`, `github.com` et ses serveurs de fichiers) | Version installée ou portable : 2 minutes après le démarrage, puis toutes les 12 heures | Une demande de la liste des versions de Haayaa, puis le téléchargement de la nouvelle version s'il y en a une | Écran d'accueil du premier lancement, ou Réglages › À propos |
+| GitHub (`raw.githubusercontent.com`) | Quand vous ouvrez l'onglet « Disponibles » des widgets ; si vous en avez installé un, aussi toutes les 12 heures et quand vous ouvrez Réglages › Widgets | Une demande de la liste des widgets, puis le téléchargement de ceux que vous installez ou de leur nouvelle version | Ne pas ouvrir cet onglet ; la vérification toutes les 12 heures se coupe dans Réglages › À propos |
 | Open-Meteo (`api.open-meteo.com`, `geocoding-api.open-meteo.com`) | Widget Météo : à l'affichage puis toutes les 20 minutes, et pendant une recherche de ville | Les coordonnées de la ville choisie (Paris au départ), le texte de la recherche de ville | Écran d'accueil (« Météo en ligne »), Réglages › Widgets › Météo (« Accès à Internet »), ou retrait du widget |
 | Les agendas que vous ajoutez (Google, Microsoft, Apple…) | Au démarrage puis toutes les heures | Une demande du lien iCal que vous avez collé | Réglages › Agendas › Retirer |
+| Votre pont Philips Hue, sur le réseau local | Si vous le reliez, tant que le widget Philips Hue est sur le bureau | Les commandes de vos lumières | Roue dentée du widget › Oublier, ou retrait du widget |
+| Philips Hue (`discovery.meethue.com`) | Seulement quand vous reliez le pont, si la recherche sur le réseau local échoue | Une demande de l'adresse locale des ponts de votre connexion | Ne pas relier de pont |
 | Les services d'un widget tiers | Selon le widget, et seulement si vous lui accordez « Accès à Internet » | Ce que le widget envoie, uniquement vers les serveurs déclarés dans son manifeste | Réglages › Widgets |
 
 Comme pour toute page web, ces services voient l'adresse IP de l'ordinateur. Leurs propres règles s'appliquent :
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
-[Open-Meteo](https://open-meteo.com/en/terms), et celles du fournisseur de chaque agenda.
+[Open-Meteo](https://open-meteo.com/en/terms), [Philips Hue](https://www.philips-hue.com), et celles du fournisseur de
+chaque agenda.
 
 Les liens des agendas, souvent secrets, restent sur l'ordinateur : les widgets n'en voient que les événements, et le
-journal de Haayaa ne garde que le nom du serveur. Les widgets s'affichent avec Microsoft Edge WebView2, un composant
-de Windows dont les échanges avec Microsoft suivent les réglages de confidentialité de Windows.
+journal de Haayaa ne garde que le nom du serveur. La clé que le pont Hue remet à Haayaa est chiffrée par Windows pour
+votre compte, et les échanges avec l'application Hue Sync ne sortent pas de l'ordinateur.
+
+Les widgets s'affichent avec Microsoft Edge WebView2, un composant de Windows dont les échanges avec Microsoft suivent
+les réglages de confidentialité de Windows.
 
 ## Ce que Haayaa change sur l'ordinateur
 
@@ -75,9 +82,11 @@ tâches et retire son lancement avec Windows. La version portable se supprime av
   contributions go through pull requests reviewed before merging. Accounts used to publish or sign releases use
   multi-factor authentication.
 - **Privacy**: this program will not transfer any information to other networked systems unless specifically
-  requested by the user or the person installing or operating it, except for the update check on GitHub and the
-  weather widget (Open-Meteo), both described above and both switchable off on the first-run screen. Calendar links
-  are only contacted once the user adds them. There is no telemetry and no account.
+  requested by the user or the person installing or operating it, except for the update check on GitHub (Haayaa itself,
+  and widgets the user downloaded from its gallery) and the weather widget (Open-Meteo), both described above and both
+  switchable off on the first-run screen. The widget gallery is fetched when the user opens it. Calendar links are only
+  contacted once the user adds them, and a Philips Hue bridge once the user links it (on the local network; its address
+  may be looked up at discovery.meethue.com during linking). There is no telemetry and no account.
 - **System changes**: per-user install without administrator rights. The dock hides the Windows taskbar while Haayaa
   runs, the Windows key opens Haayaa's launcher, and Haayaa can start with Windows: each one is shown with an on/off
   switch on the first-run screen. Uninstall from Windows Settings › Apps, which restores the taskbar.

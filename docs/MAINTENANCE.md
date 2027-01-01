@@ -5,6 +5,8 @@ comportements de Windows que Microsoft ne documente pas ou ne garantit pas : une
 changer sans préavis.
 
 - [Après chaque mise à jour majeure de Windows](#après-chaque-mise-à-jour-majeure-de-windows)
+- [Galerie de widgets](#galerie-de-widgets)
+- [Philips Hue](#philips-hue)
 - [Tests](#tests)
 - [Fichiers à découper](#fichiers-à-découper)
 - [Versions et dépendances](#versions-et-dépendances)
@@ -26,18 +28,68 @@ préférence sur une machine de test, avant de publier une version qui en dépen
 
 Les journaux aident à situer une régression : lignes `[bureau]`, `[dock]`, `[gardien]`.
 
+## Galerie de widgets
+
+Mode d'emploi pour ajouter, modifier ou retirer un widget : [gallery/README.md](../gallery/README.md). Code :
+`App.Core/Widgets/WidgetGallery.cs` (liste, téléchargement, vérification) et `App.Host/Services/GalleryService.cs`
+(installation, mises à jour).
+
+- Haayaa lit `index.json` et les archives sur la branche `gallery`, écrite seulement par le flux `gallery.yml`. Ne pas la
+  supprimer ni la renommer : toutes les versions installées depuis la 0.1.4 s'en servent.
+- Une archive publiée n'est jamais modifiée. GitHub peut servir une liste vieille de quelques minutes : elle désigne alors
+  une ancienne archive, toujours présente.
+- Les widgets installés depuis la galerie suivent la dernière version publiée, même dans un Haayaa plus ancien. Un
+  changement de l'API `window.app` doit donc rester compatible, ou le widget relever son `minAppVersion` : les anciennes
+  versions de Haayaa gardent alors la version du widget qu'elles ont.
+- Changer la forme de `index.json` : augmenter `format`, que les anciennes versions refusent avec un message clair.
+
+## Philips Hue
+
+Code : `App.Core/Hue/` ; côté Windows, `HueSyncApp`, `HueBridgeFinder` et `HueAccountStore` dans `App.Host/Services/`.
+
+**Pont Hue** : API locale officielle, version 2 ([documentation](https://developers.meethue.com/develop/hue-api-v2/), compte
+gratuit nécessaire ; description ouverte : [OpenHue](https://github.com/openhue/openhue-api)).
+
+- Le pont se trouve par mDNS (`_hue._tcp`), et remet une clé après un appui sur son bouton.
+- Son certificat porte son identifiant et il est signé par une autorité de Philips Hue. `hue-roots.pem` en contient deux,
+  identiques dans plusieurs projets libres : `root-bridge` (jusqu'en 2038) et `Hue Root CA 01` (depuis 2025, jusqu'en 2051).
+  Si Signify en ajoute une troisième, les ponts concernés resteront utilisables : Haayaa retient l'empreinte d'un certificat
+  inconnu au moment où l'on presse le bouton.
+- État tenu à jour par le flux d'événements, jamais par des lectures répétées ; une commande groupée par seconde au plus.
+
+**Hue Sync** : option « Commande tierce », ajoutée avec la version 1.12 pour le Stream Deck. Signify ne documente pas ses
+messages : ils ont été relevés dans Hue Sync 1.13.1 et recoupés avec la description du projet
+[HueGhost](https://github.com/engabd11/HueGhost/blob/main/docs/hue-sync-public-control.md) (licence MIT). Une mise à jour
+de Hue Sync peut les changer.
+
+- WebSocket sur le port 24851, sans mot de passe ; messages JSON en texte.
+- Hue Sync envoie, à la connexion puis après chaque changement :
+  `{"event":"app_state_update", "data":{"state":"syncing", "mode":"music", "intensity":"high", "bri":56}}`
+  (`state` : `bridge_disconnected`, `bridge_connected` ou `syncing`).
+- Il accepte cinq commandes, et aucune autre : `start_sync` (`mode` et `intensity` facultatifs), `stop_sync`,
+  `set_app_mode` (`mode`), `set_intensity` (`intensity`), `inc_bri` (`step`, un écart positif ou négatif). Il ignore sans
+  répondre une commande inconnue, et un changement de mode ou d'intensité quand la synchronisation est arrêtée.
+
+**Tests** : `HueTestHome` réunit un faux pont et un faux Hue Sync ; aucun test n'agit sur de vraies lumières. En
+contrepartie, ils ne voient pas un changement fait par Signify. Après une mise à jour de Hue Sync, ou avant de publier une
+version qui touche à ce code, essayer le widget pour de vrai : chaque mode, intensité, luminosité, scène et extinction pendant
+la synchronisation, fermeture puis réouverture de Hue Sync, pont débranché puis rebranché.
+
 ## Tests
 
 **Automatiques**
 
-- `dotnet test` : 323 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
-  touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour chaque demande de fusion.
+- `dotnet test` : 412 tests unitaires de la couche cœur (manifestes, permissions, disposition, réglages, agendas,
+  galerie de widgets, lumières Philips Hue, touche Windows, gardien…), lancés par la CI à chaque envoi sur `main` et pour
+  chaque demande de fusion.
 - `tests/App.TrayMenu.Check` : menu de l'icône de notification, menus et panneaux du dock, avec de vrais clics (délai
-  d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris, retour à l'application active). Il prend la souris
-  et le premier plan : il ne se lance que sur les machines de GitHub, quand une demande de fusion touche à l'icône ou au
-  dock, ou depuis l'onglet Actions (« Menus de l'icône et du dock »).
+  d'ouverture, clic ailleurs, Échap, choix au clavier et à la souris, retour à l'application active), et installation d'un
+  widget depuis l'onglet « Disponibles ». Il prend la souris et le premier plan : il ne se lance que sur les machines de
+  GitHub, quand une demande de fusion touche à l'icône, au dock ou à la galerie, ou depuis l'onglet Actions (« Menus de
+  l'icône et du dock »).
 - `Haayaa.exe --selftest` : isolation des widgets dans de vrais WebView2 (réseau, fichiers, permissions).
-- `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré.
+- `Haayaa.exe --widget-tests` : scénarios d'utilisation de chaque widget intégré (et de ceux de la galerie, dans une version
+  de développement), puis mise à jour d'un widget de la galerie pendant qu'il est affiché.
 - `Haayaa.exe --render-ui <dossier>` : une image de chaque fenêtre, en thème clair et sombre, à comparer d'une
   version à l'autre.
 

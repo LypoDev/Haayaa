@@ -40,6 +40,12 @@ public sealed class WidgetPackage
 
     public string Id => Manifest.Id;
 
+    /// <summary>Téléchargé depuis la galerie : Haayaa le tient à jour. Un widget installé à la main n'est jamais remplacé.</summary>
+    public bool IsFromGallery => File.Exists(Path.Combine(RootPath, GalleryMarker));
+
+    /// <summary>Fichier laissé dans le dossier d'un widget de la galerie.</summary>
+    internal const string GalleryMarker = ".gallery";
+
     /// <summary>Charge et valide un widget depuis son dossier.</summary>
     public static WidgetPackage Load(string folder, bool isBuiltIn)
     {

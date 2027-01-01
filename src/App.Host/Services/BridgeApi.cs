@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using Haayaa.Core.Bridge;
 using Haayaa.Core.Diagnostics;
+using Haayaa.Core.Hue;
 using Haayaa.Core.Permissions;
 using Haayaa.Core.Storage;
 using Haayaa.Host.Widgets;
@@ -29,21 +30,23 @@ public sealed class BridgeApi : IDisposable
     public const string TopicSystem = "system";
     public const string TopicMedia = "media";
     public const string TopicCalendars = "calendars";
+    public const string TopicHue = "hue";
 
     private readonly BridgeRouter _router;
     private readonly SubscriptionHub _hub;
     private readonly SystemMonitor _system;
     private readonly MediaSessionMonitor _media;
     private readonly CalendarService _calendars;
+    private readonly HueController _hue;
     private readonly WidgetStorageService _storage;
     private readonly ThemeService _theme;
     private readonly NotificationService _notifications;
     private readonly PermissionService _permissions;
     private readonly Func<WidgetHost, JsonObject> _buildState;
-    private long _lastManage = -10_000;
+    private long _lastOpen = -10_000;
 
     public BridgeApi(BridgeRouter router, SubscriptionHub hub, SystemMonitor system, MediaSessionMonitor media,
-        CalendarService calendars, WidgetStorageService storage, ThemeService theme, NotificationService notifications, PermissionService permissions,
+        CalendarService calendars, HueController hue, WidgetStorageService storage, ThemeService theme, NotificationService notifications, PermissionService permissions,
         Func<WidgetHost, JsonObject> buildState)
     {
         _router = router;
@@ -51,6 +54,7 @@ public sealed class BridgeApi : IDisposable
         _system = system;
         _media = media;
         _calendars = calendars;
+        _hue = hue;
         _storage = storage;
         _theme = theme;
         _notifications = notifications;
@@ -62,6 +66,7 @@ public sealed class BridgeApi : IDisposable
         _system.Updated += OnSystemUpdated;
         _media.Changed += OnMediaChanged;
         _calendars.Changed += OnCalendarsChanged;
+        _hue.Changed += OnHueChanged;
     }
 
     /// <summary>Actions du mode édition (null tant que le mode édition n'est pas disponible).</summary>
@@ -69,6 +74,9 @@ public sealed class BridgeApi : IDisposable
 
     /// <summary>Ouvre Réglages › Agendas (demandé par un widget qui lit les agendas).</summary>
     public Action? OpenCalendarSettings { get; set; }
+
+    /// <summary>Affiche l'application Hue Sync (demandé par un widget qui la pilote).</summary>
+    public Action? OpenHueSync { get; set; }
 
     /// <summary>Réception des rapports d'autotest (mode --selftest uniquement).</summary>
     public Action<WidgetHost, JsonElement>? SelfTestReport { get; set; }
@@ -109,6 +117,11 @@ public sealed class BridgeApi : IDisposable
         r.Register("calendars.unsubscribe", null, (ctx, _) =>
         {
             _hub.Remove(Widget(ctx), TopicCalendars);
+            return Done();
+        });
+        r.Register("hue.unsubscribe", null, (ctx, _) =>
+        {
+            _hub.Remove(Widget(ctx), TopicHue);
             return Done();
         });
 
@@ -221,15 +234,44 @@ public sealed class BridgeApi : IDisposable
             _hub.Add(Widget(ctx), TopicCalendars);
             return Task.FromResult<object?>(_calendars.ListForWidgets());
         });
-        r.Register("calendars.manage", WidgetPermissions.CalendarsRead, (_, _) =>
-        {
-            // Au plus une ouverture toutes les deux secondes : un widget ne peut pas harceler l'utilisateur.
-            if (OpenCalendarSettings is { } open && Environment.TickCount64 - _lastManage > 2000)
-            {
-                _lastManage = Environment.TickCount64;
-                Application.Current.Dispatcher.BeginInvoke(open);
-            }
+        r.Register("calendars.manage", WidgetPermissions.CalendarsRead, (_, _) => OpenOnce(OpenCalendarSettings));
 
+        // ---- hue : le pont Hue (allumage, scènes) et l'application Hue Sync (synchronisation). Les liaisons n'existent que
+        // tant qu'un widget est abonné ; les commandes renvoient faux si leur destinataire n'est pas joignable ou ne suit pas.
+        // Un widget ne voit ni la clé ni l'adresse du pont, et l'associer demande d'appuyer sur son bouton.
+        r.Register("hue.get", WidgetPermissions.Hue, (_, _) => Task.FromResult<object?>(_hue.Current));
+        r.Register("hue.subscribe", WidgetPermissions.Hue, (ctx, _) =>
+        {
+            _hub.Add(Widget(ctx), TopicHue);
+            return Task.FromResult<object?>(_hue.Current);
+        });
+        r.Register("hue.start", WidgetPermissions.Hue, async (_, p) => await _hue.Sync.StartSyncAsync(
+            BridgeRouter.TryGetProperty(p, "mode", out var _) ? ReadChoice(p, "mode", HueSyncMessages.SyncModes) : null));
+        r.Register("hue.stop", WidgetPermissions.Hue, async (_, _) => await _hue.Sync.StopSyncAsync());
+        r.Register("hue.setIntensity", WidgetPermissions.Hue, async (_, p) =>
+            await _hue.Sync.SetIntensityAsync(ReadChoice(p, "intensity", HueSyncMessages.Intensities)));
+        r.Register("hue.setBrightness", WidgetPermissions.Hue, async (_, p) =>
+            await _hue.Sync.SetBrightnessAsync(ReadPercent(p, "brightness") ??
+                                               throw new BridgeException(BridgeErrors.InvalidParams, "Paramètre « brightness » (nombre) obligatoire.")));
+        r.Register("hue.open", WidgetPermissions.Hue, (_, _) => OpenOnce(OpenHueSync));
+        r.Register("hue.setLights", WidgetPermissions.Hue, async (_, p) => await _hue.SetLightsAsync(
+            BridgeRouter.RequireString(p, "room", 64),
+            ReadSwitch(p, "on"),
+            ReadPercent(p, "brightness")));
+        r.Register("hue.recallScene", WidgetPermissions.Hue, async (_, p) => await _hue.RecallSceneAsync(BridgeRouter.RequireString(p, "scene", 64)));
+        r.Register("hue.link", WidgetPermissions.Hue, (_, _) =>
+        {
+            _hue.Bridge.Link();
+            return Done();
+        });
+        r.Register("hue.cancelLink", WidgetPermissions.Hue, (_, _) =>
+        {
+            _hue.Bridge.CancelLink();
+            return Done();
+        });
+        r.Register("hue.unlink", WidgetPermissions.Hue, (_, _) =>
+        {
+            _hue.Bridge.Unlink();
             return Done();
         });
 
@@ -275,6 +317,40 @@ public sealed class BridgeApi : IDisposable
         ctx as WidgetHost ?? throw new BridgeException(BridgeErrors.InvalidRequest, "Contexte d'appel invalide.");
 
     private static Task<object?> Done() => Task.FromResult<object?>(null);
+
+    /// <summary>Ouvre une fenêtre à la demande d'un widget : au plus une toutes les deux secondes, pour ne pas harceler l'utilisateur.</summary>
+    private Task<object?> OpenOnce(Action? open)
+    {
+        if (open is not null && Environment.TickCount64 - _lastOpen > 2000)
+        {
+            _lastOpen = Environment.TickCount64;
+            Application.Current.Dispatcher.BeginInvoke(open);
+        }
+
+        return Done();
+    }
+
+    private static string ReadChoice(JsonElement p, string name, IReadOnlyList<string> choices)
+    {
+        var value = BridgeRouter.RequireString(p, name, 32);
+        return choices.Contains(value)
+            ? value
+            : throw new BridgeException(BridgeErrors.InvalidParams, $"« {name} » : valeur attendue parmi {string.Join(", ", choices)}.");
+    }
+
+    /// <summary>Vrai ou faux (null : absent).</summary>
+    private static bool? ReadSwitch(JsonElement p, string name) =>
+        !BridgeRouter.TryGetProperty(p, name, out var value) || value.ValueKind == JsonValueKind.Null ? null
+        : value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean()
+        : throw new BridgeException(BridgeErrors.InvalidParams, $"« {name} » : true ou false attendu.");
+
+    /// <summary>Nombre de 0 à 100 (null : absent).</summary>
+    private static int? ReadPercent(JsonElement p, string name) => BridgeRouter.OptionalNumber(p, name) switch
+    {
+        null => null,
+        >= 0 and <= 100 and var value => (int)Math.Round(value),
+        _ => throw new BridgeException(BridgeErrors.InvalidParams, $"« {name} » : nombre de 0 à 100 attendu."),
+    };
 
     /// <summary>Date ou date-heure locale : « 2026-12-01 » ou « 2026-12-01T08:00:00 » (sans fuseau).</summary>
     private static DateTime ReadLocalDate(JsonElement p, string name)
@@ -333,6 +409,9 @@ public sealed class BridgeApi : IDisposable
             case TopicMedia:
                 _ = _media.AddSubscriberAsync();
                 break;
+            case TopicHue:
+                _hue.Start();
+                break;
         }
     }
 
@@ -345,6 +424,9 @@ public sealed class BridgeApi : IDisposable
                 break;
             case TopicMedia:
                 _media.RemoveSubscriber();
+                break;
+            case TopicHue:
+                _hue.Stop();
                 break;
         }
     }
@@ -363,6 +445,11 @@ public sealed class BridgeApi : IDisposable
     {
         Application.Current?.Dispatcher.BeginInvoke(() =>
             Broadcast(TopicCalendars, WidgetPermissions.CalendarsRead, "calendars.update", _calendars.ListForWidgets()));
+    }
+
+    private void OnHueChanged()
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() => Broadcast(TopicHue, WidgetPermissions.Hue, "hue.update", _hue.Current));
     }
 
     /// <summary>Diffuse un événement aux abonnés d'un flux qui ont (toujours) la permission requise.</summary>
@@ -395,5 +482,6 @@ public sealed class BridgeApi : IDisposable
         _system.Updated -= OnSystemUpdated;
         _media.Changed -= OnMediaChanged;
         _calendars.Changed -= OnCalendarsChanged;
+        _hue.Changed -= OnHueChanged;
     }
 }

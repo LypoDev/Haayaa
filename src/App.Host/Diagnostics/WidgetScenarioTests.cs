@@ -142,6 +142,7 @@ public sealed class WidgetScenarioTests
             };
             x += size.Width + 24;
             rowHeight = Math.Max(rowHeight, size.Height);
+            _app.Storage.Clear(placement.InstanceId); // rien d'un passage précédent
 
             var widget = new WidgetHost(_app.WidgetServices!, package, placement, host);
             var run = new Run(package, widget, File.ReadAllText(ScenarioPath(scenariosDir, package)));
@@ -167,8 +168,9 @@ public sealed class WidgetScenarioTests
             run.Widget.Dispose();
         }
 
-        var total = runs.Sum(r => r.Checks.Count(c => !c.Note));
-        var failed = runs.Sum(r => r.Checks.Count(c => !c.Ok));
+        var gallery = await RunGalleryAsync(host);
+        var total = runs.Sum(r => r.Checks.Count(c => !c.Note)) + gallery.Count;
+        var failed = runs.Sum(r => r.Checks.Count(c => !c.Ok)) + gallery.Count(c => !c.Ok);
         foreach (var run in runs)
         {
             var bad = run.Checks.Where(c => !c.Ok).ToList();
@@ -188,11 +190,42 @@ public sealed class WidgetScenarioTests
         return ok ? 0 : 1;
     }
 
-    private static string ScenarioPath(string dir, WidgetPackage p) => Path.Combine(dir, Path.GetFileName(p.RootPath) + ".js");
+    private async Task<List<Check>> RunGalleryAsync(MonitorHost host)
+    {
+        var checks = new List<Check>();
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            await new GalleryUpdateTest(_app, (name, ok, detail) => checks.Add(new Check(name, ok, false, detail))).RunAsync(host);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("[tests widgets] essai de la galerie interrompu", ex);
+            checks.Add(new Check("exception", false, false, ex.Message));
+        }
+
+        var bad = checks.Where(c => !c.Ok).ToList();
+        Log.Info($"[tests widgets] {(bad.Count == 0 ? "OK   " : "ÉCHEC")} galerie : {checks.Count - bad.Count}/{checks.Count} vérification(s) en {watch.Elapsed.TotalSeconds:0.0} s");
+        foreach (var c in bad)
+        {
+            Log.Info($"[tests widgets]        ✗ {c.Name}{(c.Detail is null ? string.Empty : " — " + c.Detail)}");
+        }
+
+        return checks;
+    }
+
+    /// <summary>Scénario d'un widget intégré, ou d'un widget de la galerie (sous-dossier « gallery », versions de développement).</summary>
+    private static string ScenarioPath(string dir, WidgetPackage p)
+    {
+        var name = Path.GetFileName(p.RootPath) + ".js";
+        var builtIn = Path.Combine(dir, name);
+        return File.Exists(builtIn) ? builtIn : Path.Combine(dir, "gallery", name);
+    }
 
     /// <summary>Poses supplémentaires capturées après le scénario (dossier du widget → nom, script).</summary>
     private static readonly Dictionary<string, (string Name, string Script)[]> s_poses = new(StringComparer.Ordinal)
     {
+        ["hue"] = new[] { ("synchro", "document.querySelector('#modes [data-mode=\"music\"]').click(); 'ok'") },
         ["calendar"] = new[]
         {
             ("jour", "document.querySelector('#month').click(); setTimeout(() => { document.querySelector('#grid .day.today').click(); " +

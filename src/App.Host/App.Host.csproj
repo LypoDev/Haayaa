@@ -50,8 +50,11 @@
     <None Update="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- Runtime injecté dans les widgets, SDK partagé et pages de diagnostic. -->
     <None Update="Runtime\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Runtime\diagnostics\scenarios\gallery\*" CopyToOutputDirectory="Never" Condition="'$(Configuration)' != 'Debug'" />
     <!-- Widgets intégrés (dossier /widgets à la racine du dépôt). -->
     <None Include="..\..\widgets\**\*" LinkBase="widgets" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Widgets de la galerie (à télécharger) : copiés avec leurs scénarios pour les tests, jamais livrés avec l'application. -->
+    <None Include="..\..\gallery\*\**\*" LinkBase="gallery" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="'$(Configuration)' == 'Debug'" />
     <!-- Licence de Haayaa et mentions des composants tiers, livrées avec l'application. -->
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />

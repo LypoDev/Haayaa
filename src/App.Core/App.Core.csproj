@@ -11,4 +11,9 @@
     <InternalsVisibleTo Include="App.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Autorités qui signent les certificats des ponts Philips Hue. -->
+    <EmbeddedResource Include="Hue\hue-roots.pem" />
+  </ItemGroup>
+
 </Project>

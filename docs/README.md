@@ -12,6 +12,8 @@ exécutée dans son propre contrôle WebView2, isolé et soumis à des permissio
 - [Publier une version](#publier-une-version)
 - [Utilisation](#utilisation)
 - [Dock et barre des tâches](#dock-et-barre-des-tâches)
+- [Galerie de widgets](#galerie-de-widgets)
+- [Widget Philips Hue](#widget-philips-hue)
 - [Fichiers et données](#fichiers-et-données)
 - [Architecture](#architecture)
 - [Sécurité et confidentialité](#sécurité-et-confidentialité)
@@ -47,6 +49,8 @@ couleurs du fond d'écran en option)
 | Météo | Open-Meteo (sans clé) : conditions actuelles et 5 jours, ville configurable, °C/°F |
 | Note rapide | Texte enregistré automatiquement, couleurs de papier, taille du texte |
 | Lecteur multimédia | Titre en cours, pochette, progression et commandes (Windows Media Session) |
+
+D'autres widgets se téléchargent depuis la [galerie](#galerie-de-widgets), dont [Philips Hue](#widget-philips-hue).
 
 **Mode édition** (Win+Maj+E, menu de l'icône de notification ou clic droit sur le dock) : déplacer et redimensionner
 les widgets, grille magnétique, bouton supprimer, panneau « Ajouter un widget ». Hors mode édition, les widgets restent
@@ -181,7 +185,8 @@ le supprimer. La grille magnétique aligne les widgets (taille réglable). Écha
   dossier de l'application.
 - Apparence : thème (système, sombre, clair), couleur d'accent, couleurs du fond d'écran (palette extraite du
   fond actuel), effet de verre, opacité des cartes, arrondi des coins, ombre des widgets (désactivable).
-- Widgets : widgets installés, permissions de chacun, installation (dossier ou archive .zip), désinstallation.
+- Widgets : onglet « Installés » (permissions de chacun, installation depuis un dossier ou une archive .zip, mise à jour,
+  désinstallation) et onglet « Disponibles » ([galerie](#galerie-de-widgets)).
 - Mode édition : raccourci clavier, grille magnétique.
 - Dock : voir ci-dessous.
 - Agendas : agendas affichés par le widget Calendrier. « S'abonner » avec le lien iCal d'un agenda (Google Agenda :
@@ -269,11 +274,59 @@ En dernier recours :
 src\App.Host\bin\Debug\net10.0-windows10.0.19041.0\Haayaa.exe --restore-taskbar
 ```
 
+## Galerie de widgets
+
+L'onglet **Disponibles** de « Ajouter un widget » et de Réglages › Widgets propose des widgets qui ne sont pas livrés avec
+Haayaa. « Installer » télécharge le widget, demande votre accord pour ses autorisations, puis le pose sur le bureau.
+
+- **Mises à jour** : Haayaa met à jour tout seul les widgets venus de la galerie, toutes les 12 heures, si les mises à jour
+  automatiques sont activées (Réglages › À propos). Une version qui demande une nouvelle autorisation attend votre accord :
+  bouton « Mettre à jour » dans Réglages › Widgets. Un widget installé à la main n'est jamais remplacé.
+- **Désinstaller** : Réglages › Widgets. Ses données sont supprimées.
+- Un widget qui s'appuie sur une nouveauté de Haayaa demande une version minimale, indiquée sur son bouton.
+- Pour proposer un widget : [gallery/README.md](../gallery/README.md).
+
+La liste et les archives viennent de la branche `gallery` du dépôt, en HTTPS ; Haayaa vérifie l'empreinte de chaque archive
+avant de l'installer.
+
+## Widget Philips Hue
+
+Ce widget se télécharge depuis la [galerie](#galerie-de-widgets). Il réunit deux sources, utilisables l'une sans l'autre :
+
+| Source | Ce qu'elle commande | Ce qu'il faut |
+|---|---|---|
+| Le **pont Hue** | Allumer, éteindre, régler la luminosité, appliquer une scène, pièce par pièce | Relier le pont une fois |
+| L'application **[Hue Sync](https://www.philips-hue.com)** | Synchroniser les lumières avec les jeux, la musique ou la vidéo | Hue Sync installée sur ce PC, ouverte (sa fenêtre peut être réduite) et autorisée |
+
+**Relier le pont** : dans le widget, cliquez sur **Scènes › Relier le pont**, puis appuyez dans la minute sur le gros bouton
+du pont. Haayaa le retrouve ensuite seul, même s'il change d'adresse. La roue dentée permet de choisir la pièce affichée,
+si votre pont en a plusieurs (chaque widget peut avoir la sienne), et d'oublier le pont.
+
+**Autoriser Haayaa dans Hue Sync** : dans Hue Sync, **Paramètres › Préférences générales**, activez « Commande tierce ».
+
+- **Scènes** : celles que vous avez créées dans l'application Philips Hue, avec leurs couleurs.
+- **Jeux, Musique, Vidéo** : démarre la synchronisation dans ce mode, ou en change sans l'arrêter. L'intensité se règle
+  pendant la synchronisation ; Hue Sync retient celle de chaque mode.
+- **Luminosité** : celle de la pièce ou, pendant la synchronisation, celle de Hue Sync.
+- Éteindre ou choisir une scène pendant une synchronisation l'arrête d'abord : tant qu'elle dure, les lumières ignorent les
+  autres commandes.
+- La flèche en haut à droite affiche Hue Sync, pour les palettes de couleurs et ses autres réglages.
+
+Le widget montre toujours l'état annoncé par le pont et par Hue Sync, y compris les changements faits ailleurs
+(interrupteur, téléphone, fenêtre de Hue Sync).
+
+> [!NOTE]
+> « Commande tierce » ne demande pas de mot de passe et Hue Sync l'ouvre à tout le réseau local : un autre appareil du
+> même réseau pourrait aussi démarrer ou arrêter la synchronisation. Ne l'activez pas sur un réseau que vous partagez
+> avec des inconnus. Le pont, lui, n'obéit qu'aux applications autorisées par son bouton.
+
+Philips Hue et Hue Sync sont des marques de leurs propriétaires. Haayaa n'est ni affilié à Signify, ni approuvé par lui.
+
 ## Fichiers et données
 
 | Emplacement | Contenu |
 |---|---|
-| `%APPDATA%\Haayaa\settings.json` | Réglages (thème, raccourci, dock, permissions accordées…) |
+| `%APPDATA%\Haayaa\settings.json` | Réglages (thème, raccourci, dock, permissions accordées, pont Hue et sa clé chiffrée…) |
 | `%APPDATA%\Haayaa\layout.json` | Disposition des widgets, par écran (identifié par le chemin de périphérique de l'écran) |
 | `%APPDATA%\Haayaa\storage\` | Stockage clé/valeur de chaque instance de widget (5 Mo maximum par instance) |
 | `%APPDATA%\Haayaa\widgets\` | Widgets tiers installés |
@@ -305,8 +358,9 @@ src/
   App.SystemInfo  Collecte processeur, mémoire, GPU, disques, réseau, état de la connexion, batterie ;
                   sessions multimédias Windows
 widgets/          Widgets intégrés (un dossier par widget), copiés à côté de l'exécutable
+gallery/          Widgets à télécharger, publiés séparément (voir gallery/README.md)
 docs/             Cette documentation, le guide de création de widget et un exemple
-tests/            Tests unitaires (xUnit) de App.Core ; essai des menus de l'icône et du dock avec de vrais clics (GitHub)
+tests/            Tests unitaires (xUnit) de App.Core ; menus de l'icône, dock et galerie essayés avec de vrais clics (GitHub)
 ```
 
 Dépendances entre couches : `App.Host` → `App.Core`, `App.Native`, `App.SystemInfo` ; `App.Native` et `App.SystemInfo` → `App.Core`.
@@ -372,6 +426,9 @@ quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il di
   sont refusés ; les URL `file:` et la navigation hors de l'origine du widget sont bloquées.
 - **Permissions vérifiées par l'hôte** pour chaque appel (`permission_denied` sinon). Les vérifications côté
   JavaScript ne sont qu'indicatives.
+- **Galerie** : contactée seulement quand vous ouvrez l'onglet « Disponibles », et pour mettre à jour un widget qui en vient.
+  L'empreinte SHA-256 de chaque archive est vérifiée ; un widget de la galerie est isolé et soumis aux autorisations comme
+  les autres.
 - **Installation contrôlée** : manifeste validé, archive limitée (64 Mo, 4 000 fichiers), chemins d'archive
   vérifiés (pas d'écriture hors du dossier cible), permissions confirmées par l'utilisateur.
 - Les widgets intégrés reçoivent leurs permissions par défaut (ils font partie de l'application) ; vous pouvez les
@@ -381,6 +438,11 @@ quelques secondes (la touche Windows retrouve alors le menu Démarrer), et il di
 - Les agendas par abonnement sont téléchargés par Haayaa depuis le lien que vous avez collé (et uniquement lui) ; ce
   lien, souvent secret, reste dans `settings.json` : les widgets ne voient que les événements, et le journal ne garde
   que le nom du serveur.
+- Le widget Philips Hue n'a d'échanges qu'avec votre pont, en HTTPS sur le réseau local, et avec Hue Sync, sur l'ordinateur
+  lui-même (`127.0.0.1`), et seulement tant qu'il est sur le bureau. Haayaa vérifie que le certificat du pont est signé par
+  Philips Hue avant de lui présenter sa clé. Cette clé est chiffrée par Windows pour votre compte (DPAPI) ; aucun widget ne
+  la voit, pas plus que l'adresse du pont. Internet ne sert qu'au moment de relier le pont, si la recherche sur le réseau
+  local ne donne rien : Haayaa demande alors son adresse au service de Philips Hue (`discovery.meethue.com`).
 - La recherche de mises à jour (version installée uniquement, désactivable) interroge l'API de GitHub
   (`api.github.com`) puis télécharge les fichiers de la publication (`github.com`) : sans compte ni identifiant, GitHub
   ne voit que l'adresse IP, comme pour toute page web.
@@ -408,6 +470,7 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
 | `--edit` | Démarre en mode édition |
 | `--settings` | Ouvre les réglages au démarrage |
 | `--data-dir <dossier>` | Utilise un autre dossier de données (instance isolée) |
+| `--gallery <dossier>` | Lit la galerie de widgets dans un dossier préparé par `build/gallery.ps1` (ou à une autre adresse HTTPS), pour l'essayer avant de la publier |
 | `--restore-taskbar` | Rétablit la barre des tâches de Windows (instance en cours comprise) puis quitte |
 | `--selftest` | Autotest des permissions (code de sortie 0 si conforme) |
 | `--widget-tests` | Tests fonctionnels des widgets intégrés (code de sortie 0 si tout passe) |
@@ -443,8 +506,16 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
   indique les interventions du gardien (lignes `[gardien]`). Sans Haayaa :
   Paramètres › Personnalisation › Barre des tâches › Comportements de la barre des tâches › décocher
   « Masquer automatiquement la barre des tâches ».
+- **« Impossible de joindre la galerie »** : pas de connexion, ou GitHub (`raw.githubusercontent.com`) bloqué par le réseau.
+  Le journal en donne la raison (lignes `[galerie]`).
 - **Un widget est bloqué** : menu › Recharger les widgets. Les erreurs JavaScript des widgets sont écrites dans le
   journal (`[widget:<id>]`).
+- **Le widget Philips Hue ne trouve pas le pont** : il doit être allumé et sur le même réseau que l'ordinateur (pas sur un
+  réseau invité ni derrière un VPN). « Pont à relier de nouveau » : la clé de Haayaa a été effacée du pont, ou le pont
+  remplacé ; reliez-le comme la première fois.
+- **Le widget Philips Hue demande d'autoriser Haayaa dans Hue Sync** : Hue Sync est ouvert mais n'accepte pas encore de
+  commandes ; activez « Commande tierce » (voir [Widget Philips Hue](#widget-philips-hue)). Le widget se connecte ensuite
+  seul, en quelques secondes. Le journal note chaque changement (lignes `[hue]`).
 - **Une application en arrière-plan n'apparaît pas dans le dock** : elle n'a pas republié son icône (certaines
   applications ne réagissent pas au message `TaskbarCreated`) ; la redémarrer suffit. Le journal liste les icônes
   reçues (`[dock] zone d'état : …`).
@@ -467,6 +538,8 @@ Mesures du 20/12/2026 sur une copie de test (5 widgets, dock et lanceur actifs, 
   touche Windows la désactive aussi pour le lanceur.
 - Le nom du réseau Wi-Fi n'est pas affiché : Windows 11 24H2 le réserve aux applications autorisées à utiliser la
   localisation (le type de connexion, le signal et l'accès à Internet le sont).
+- Widget Philips Hue : les palettes de couleurs de Hue Sync et sa zone de divertissement se choisissent dans Hue Sync, qui
+  ne les ouvre pas aux autres applications. Un seul pont à la fois ; les premiers ponts ronds ne sont pas pris en charge.
 - Le lecteur multimédia dépend des applications qui publient leur lecture auprès de Windows (Spotify, navigateurs,
   lecteurs récents…).
 - L'utilisation de la carte graphique dépend des compteurs de performances « GPU Engine » de Windows.

@@ -18,11 +18,39 @@ public static class UiSnapshots
 {
     private static readonly string[] s_settingsPages = { "General", "Appearance", "Widgets", "Edit", "Dock", "Calendars", "About" };
 
+    /// <summary>Galerie d'exemple du rendu : rien n'est demandé à Internet.</summary>
+    private const string SampleGallery = """
+        {
+          "format": 1,
+          "widgets": [
+            {
+              "manifest": { "id": "haayaa.hue", "name": "Philips Hue", "version": "1.0.0", "author": "Haayaa", "category": "Lumières",
+                            "description": "Vos lumières Philips Hue : allumage, luminosité, scènes, et synchronisation avec la musique, les jeux ou les vidéos (Hue Sync).",
+                            "permissions": ["hue", "storage"], "minAppVersion": "0.1.4" },
+              "package": "haayaa.hue-1.0.0.zip", "size": 8793, "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "manifest": { "id": "exemple.radio", "name": "Exemple à venir", "version": "1.0.0", "author": "Haayaa", "category": "Musique",
+                            "description": "Un widget qui demande une version de Haayaa plus récente que celle installée.",
+                            "permissions": ["network"], "minAppVersion": "99.0" },
+              "package": "exemple.radio-1.0.0.zip", "size": 2621440, "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+        """;
+
+    public static string GalleryDir(AppHost app) => Path.Combine(app.Paths.CacheDir, "galerie-exemple");
+
     /// <summary>
-    /// Agenda d'exemple pour le rendu de Réglages › Agendas (dossier de données isolé du rendu ; ajouté une seule fois).
+    /// Galerie d'exemple, et agenda d'exemple pour le rendu de Réglages › Agendas (dossier de données isolé du rendu ; ajouté
+    /// une seule fois).
     /// </summary>
     public static async Task SeedAsync(AppHost app)
     {
+        Directory.CreateDirectory(GalleryDir(app));
+        await File.WriteAllTextAsync(Path.Combine(GalleryDir(app), "index.json"), SampleGallery);
+        await app.Gallery.LoadAsync();
+
         if (app.Calendars.Sources.Count > 0)
         {
             return;
@@ -72,14 +100,29 @@ public static class UiSnapshots
                 Try("settings-" + page.ToLowerInvariant(), suffix, directory, () => new SettingsWindow(app, page));
             }
 
+            Try("settings-widgets-available", suffix, directory, () =>
+            {
+                var settings = new SettingsWindow(app, "Widgets");
+                settings.ShowAvailableWidgets();
+                return settings;
+            });
+
             Try("welcome", suffix, directory, () => new WelcomeWindow(app));
 
-            Try("add-panel", suffix, directory, () =>
+            foreach (var available in new[] { false, true })
             {
-                var panel = new AddWidgetPanel();
-                panel.SetItems(app.CatalogItems());
-                return panel;
-            }, backdrop);
+                Try(available ? "add-panel-available" : "add-panel", suffix, directory, () =>
+                {
+                    var panel = new AddWidgetPanel(app.Gallery);
+                    panel.SetItems(app.CatalogItems());
+                    if (available)
+                    {
+                        panel.ShowAvailable();
+                    }
+
+                    return panel;
+                }, backdrop);
+            }
 
             Try("edit-toolbar", suffix, directory, () =>
             {

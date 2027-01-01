@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\src\App.Core\App.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Faux Hue Sync et faux pont Hue, partagés avec les tests des widgets de l'application. -->
+    <Compile Include="..\..\src\App.Host\Diagnostics\Hue*.cs" Link="%(Filename).cs" />
+  </ItemGroup>
+
 </Project>

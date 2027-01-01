@@ -398,14 +398,18 @@ public sealed class WidgetManager : IDisposable
                 _layout.Remove(w.InstanceId);
                 DisposeInstance(w);
             }
-            else if (!ReferenceEquals(package, w.Package) &&
-                     (package.Manifest.Version != w.Package.Manifest.Version || package.RootPath != w.Package.RootPath))
-            {
-                _ = w.RecreateAsync(package);
-            }
             else if (!ReferenceEquals(package, w.Package))
             {
                 _ = w.RecreateAsync(package);
+            }
+        }
+
+        // Widget installé que la disposition attendait (réglages repris d'un autre ordinateur, par exemple) : il reprend sa place.
+        foreach (var host in _desktop.Hosts)
+        {
+            foreach (var placement in _layout.GetOrAddMonitor(host.Key).Widgets.Where(p => _catalog.Find(p.WidgetId) is not null).ToList())
+            {
+                CreateInstance(placement, host);
             }
         }
 

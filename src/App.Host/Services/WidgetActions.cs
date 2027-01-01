@@ -32,6 +32,9 @@ public sealed class WidgetActions
     /// <summary>Un widget vient d'être installé (identifiant).</summary>
     public event Action<WidgetPackage>? Installed;
 
+    /// <summary>Un widget vient d'être désinstallé.</summary>
+    public event Action<WidgetPackage>? Uninstalled;
+
     /// <summary>
     /// Demande à l'utilisateur de choisir un widget (archive .zip ou manifest.json d'un dossier), puis l'installe.
     /// Renvoie le paquet installé, ou null si l'opération a été annulée ou a échoué.
@@ -54,18 +57,37 @@ public sealed class WidgetActions
     }
 
     /// <summary>Installe un widget depuis un dossier, un manifest.json ou une archive .zip, après confirmation.</summary>
-    public WidgetPackage? InstallFrom(string source, Window? owner)
+    public WidgetPackage? InstallFrom(string source, Window? owner) => Install(source, owner, gallery: null, silent: false);
+
+    /// <summary>
+    /// Installe ou met à jour un widget de la galerie, depuis son archive vérifiée. Une mise à jour qui ne demande pas de
+    /// nouvelle autorisation se passe de confirmation. En silence (mise à jour automatique), aucune fenêtre ne s'ouvre :
+    /// s'il en faut une, rien n'est installé.
+    /// </summary>
+    public WidgetPackage? InstallFromGallery(string archive, GalleryWidget widget, Window? owner, bool silent) =>
+        Install(archive, owner, widget, silent);
+
+    private WidgetPackage? Install(string source, Window? owner, GalleryWidget? gallery, bool silent)
     {
         StagedWidget staged;
         try
         {
             staged = _installer.Stage(source);
+            if (gallery is not null && (staged.Package.Id != gallery.Id || staged.Package.Manifest.Version != gallery.Manifest.Version))
+            {
+                staged.Dispose();
+                throw new WidgetPackageException("L'archive ne contient pas le widget annoncé.");
+            }
         }
         catch (Exception ex)
         {
             Log.Warn($"[installation] {source} refusé", ex);
-            MessageBox.Show($"Ce widget ne peut pas être installé :\n\n{ex.Message}",
-                AppInfo.DisplayName, MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!silent)
+            {
+                MessageBox.Show($"Ce widget ne peut pas être installé :\n\n{ex.Message}",
+                    AppInfo.DisplayName, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
             return null;
         }
 
@@ -79,32 +101,52 @@ public sealed class WidgetActions
             }
 
             var current = _permissions.HasDecisions(staged.Package.Id) ? CurrentDecisions(staged.Package.Manifest) : null;
-            var dialog = new PermissionDialog(staged.Package, isInstall: true, current, staged.Existing);
-            if (owner is { IsVisible: true })
+            IReadOnlyDictionary<string, bool> decisions;
+            if (gallery is not null && staged.Existing is not null && current is not null && !AsksForMore(staged.Package.Manifest))
             {
-                dialog.Owner = owner;
-                dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                decisions = current;
             }
-
-            if (dialog.ShowDialog() != true)
+            else if (silent)
             {
-                Log.Info($"[installation] {staged.Package.Id} : installation annulée par l'utilisateur");
+                Log.Info($"[installation] {staged.Package} demande une nouvelle autorisation : mise à jour à confirmer dans les réglages");
                 return null;
+            }
+            else
+            {
+                var dialog = new PermissionDialog(staged.Package, isInstall: true, current, staged.Existing);
+                if (owner is { IsVisible: true })
+                {
+                    dialog.Owner = owner;
+                    dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                }
+
+                if (dialog.ShowDialog() != true)
+                {
+                    Log.Info($"[installation] {staged.Package.Id} : installation annulée par l'utilisateur");
+                    return null;
+                }
+
+                decisions = dialog.Decisions;
             }
 
             try
             {
-                var installed = _installer.Commit(staged);
-                _permissions.SetDecisions(installed.Id, dialog.Decisions);
+                // Décisions d'abord : le widget démarre aussitôt installé.
+                _permissions.SetDecisions(staged.Package.Id, decisions);
+                var installed = _installer.Commit(staged, fromGallery: gallery is not null);
                 Log.Info($"[installation] {installed} installé ; permissions : " +
-                         string.Join(", ", dialog.Decisions.Select(d => $"{d.Key}={(d.Value ? "oui" : "non")}")));
+                         string.Join(", ", decisions.Select(d => $"{d.Key}={(d.Value ? "oui" : "non")}")));
                 Installed?.Invoke(installed);
                 return installed;
             }
             catch (Exception ex)
             {
                 Log.Error($"[installation] {staged.Package.Id} : échec", ex);
-                MessageBox.Show($"L'installation a échoué :\n\n{ex.Message}", AppInfo.DisplayName, MessageBoxButton.OK, MessageBoxImage.Error);
+                if (!silent)
+                {
+                    MessageBox.Show($"L'installation a échoué :\n\n{ex.Message}", AppInfo.DisplayName, MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+
                 return null;
             }
         }
@@ -168,6 +210,7 @@ public sealed class WidgetActions
             _installer.Uninstall(package.Id);
             _permissions.Forget(package.Id);
             Log.Info($"[installation] {package} désinstallé");
+            Uninstalled?.Invoke(package);
             return true;
         }
         catch (Exception ex)
@@ -190,6 +233,9 @@ public sealed class WidgetActions
             Log.Warn("Ouverture du dossier des widgets impossible", ex);
         }
     }
+
+    /// <summary>Ce widget demande-t-il une permission sur laquelle l'utilisateur ne s'est pas encore prononcé ?</summary>
+    public bool AsksForMore(WidgetManifest manifest) => manifest.Permissions.Any(p => _permissions.GetDecision(manifest.Id, p) is null);
 
     private Dictionary<string, bool> CurrentDecisions(WidgetManifest manifest) =>
         _permissions.Describe(manifest).ToDictionary(d => d.Info.Id, d => d.Granted, StringComparer.Ordinal);

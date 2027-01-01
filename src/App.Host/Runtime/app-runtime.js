@@ -196,7 +196,7 @@
     });
   }
 
-  // ------------------------------------------------------------------ Abonnements (système, multimédia)
+  // ------------------------------------------------------------------ Abonnements (système, multimédia, agendas, lumières)
 
   const subscriptions = Object.create(null);
 
@@ -299,6 +299,35 @@
       subscribe: (cb, onError) => subscribe('calendars', 'calendars.update', cb, onError),
       /** Ouvre Réglages › Agendas, où l'utilisateur ajoute un lien iCal ou un fichier .ics. */
       manage: () => call('calendars.manage'),
+    }),
+
+    hue: freeze({
+      /**
+       * État des lumières (permission hue) : { sync: { status, mode, intensity, brightness }, bridge: { status, rooms } }.
+       * Une partie manque tant qu'elle est inconnue.
+       */
+      get: () => call('hue.get'),
+      /** Haayaa n'est relié au pont et à Hue Sync que pendant un abonnement : les commandes en demandent un. */
+      subscribe: (cb, onError) => subscribe('hue', 'hue.update', cb, onError),
+
+      /** Allume, éteint ou règle une pièce : { on, brightness } (de 0 à 100), l'un ou l'autre ou les deux. */
+      setLights: (room, change) => call('hue.setLights', Object.assign({ room: String(room) }, change)),
+      recallScene: (scene) => call('hue.recallScene', { scene: String(scene) }),
+      /** Associe Haayaa au pont : l'utilisateur a une minute pour appuyer sur son bouton (suivre bridge.status). */
+      link: () => call('hue.link'),
+      cancelLink: () => call('hue.cancelLink'),
+      /** Oublie le pont. */
+      unlink: () => call('hue.unlink'),
+
+      /** Démarre la synchronisation, ou change de mode si elle est en cours. mode : video | games | music (le dernier par défaut). */
+      start: (mode) => call('hue.start', mode === undefined || mode === null ? {} : { mode: String(mode) }),
+      stop: () => call('hue.stop'),
+      /** intensity : subtle | moderate | high | extreme (pendant la synchronisation) */
+      setIntensity: (intensity) => call('hue.setIntensity', { intensity: String(intensity) }),
+      /** De 0 à 100. */
+      setBrightness: (brightness) => call('hue.setBrightness', { brightness: Number(brightness) }),
+      /** Affiche l'application Hue Sync (au plus une fois toutes les 2 secondes). */
+      open: () => call('hue.open'),
     }),
 
     /** Écrit dans le journal de l'application. */

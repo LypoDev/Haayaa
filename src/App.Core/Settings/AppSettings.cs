@@ -51,6 +51,9 @@ public sealed class AppSettings
     /// <summary>Agendas iCalendar affichés par le widget Calendrier (Réglages › Agendas).</summary>
     public CalendarSettings Calendars { get; set; } = new();
 
+    /// <summary>Pont Philips Hue associé, pour le widget Philips Hue.</summary>
+    public HueSettings Hue { get; set; } = new();
+
     /// <summary>Décisions de l'utilisateur : identifiant du widget → (permission → accordée ?).</summary>
     public Dictionary<string, Dictionary<string, bool>> Permissions { get; set; } = new(StringComparer.Ordinal);
 
@@ -74,6 +77,7 @@ public sealed class AppSettings
         }
 
         Dock.IconSize = Math.Clamp(Dock.IconSize, 24, 96);
+        Hue ??= new();
         Calendars ??= new();
         Calendars.Normalize();
     }
@@ -227,6 +231,23 @@ public sealed class DockPin
     public string? Name { get; set; }
 
     public string? Arguments { get; set; }
+}
+
+/// <summary>Pont Philips Hue associé à Haayaa (sans identifiant : aucun).</summary>
+public sealed class HueSettings
+{
+    public string? BridgeId { get; set; }
+
+    /// <summary>Adresse du pont sur le réseau local.</summary>
+    public string? Host { get; set; }
+
+    public int Port { get; set; } = 443;
+
+    /// <summary>Clé remise par le pont, chiffrée par Windows pour le compte de l'utilisateur.</summary>
+    public string? Key { get; set; }
+
+    /// <summary>Empreinte du certificat, pour un ancien pont qui n'est pas signé par Philips Hue.</summary>
+    public string? Certificate { get; set; }
 }
 
 /// <summary>Agendas ajoutés par l'utilisateur.</summary>

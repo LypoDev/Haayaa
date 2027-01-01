@@ -6,7 +6,7 @@ namespace Haayaa.TrayMenuCheck;
 /// <summary>
 /// Clic droit sur l'icône de Haayaa dans la barre des tâches de Windows : le menu doit s'ouvrir aussitôt, puis rester
 /// ouvert jusqu'à ce que l'utilisateur choisisse une entrée, appuie sur Échap ou clique ailleurs. Mêmes exigences pour les
-/// menus et les panneaux du dock (<see cref="DockTrials"/>).
+/// menus et les panneaux du dock (<see cref="DockTrials"/>). La galerie de widgets a ses propres essais (<see cref="GalleryTrials"/>).
 /// Code de sortie : 0 si tout va bien, 1 si un essai échoue, 2 si l'essai ne peut pas avoir lieu.
 /// </summary>
 internal static class Program
@@ -28,9 +28,9 @@ internal static class Program
             return 2;
         }
 
-        if (args is not [("icone" or "dock-fermeture" or "dock-usage") and var subject, var exe] || !File.Exists(exe))
+        if (args is not [("icone" or "dock-fermeture" or "dock-usage" or "galerie") and var subject, var exe] || !File.Exists(exe))
         {
-            Console.WriteLine("Usage : Haayaa.TrayMenuCheck icone|dock-fermeture|dock-usage <chemin de Haayaa.exe>");
+            Console.WriteLine("Usage : Haayaa.TrayMenuCheck icone|dock-fermeture|dock-usage|galerie <chemin de Haayaa.exe>");
             return 2;
         }
 
@@ -51,6 +51,10 @@ internal static class Program
                     break;
                 case "dock-fermeture":
                     DockTrials.RunDismissTrials(exe, other);
+                    break;
+                case "galerie":
+                    other.Minimize();
+                    GalleryTrials.Run(exe, "artifacts/gallery"); // préparée par build/gallery.ps1
                     break;
                 default:
                     DockTrials.RunUsageTrials(exe, other);

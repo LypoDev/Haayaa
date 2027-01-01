@@ -27,6 +27,9 @@ public sealed class CommandLineOptions
     /// <summary>Dossier de données alternatif (isole réglages, disposition et cache).</summary>
     public string? DataDir { get; private set; }
 
+    /// <summary>Autre galerie de widgets : adresse HTTPS, ou dossier préparé par build/gallery.ps1 (essai avant publication).</summary>
+    public string? GalleryAddress { get; private set; }
+
     /// <summary>Démarre directement en mode édition.</summary>
     public bool StartInEditMode { get; private set; }
 
@@ -98,6 +101,9 @@ public sealed class CommandLineOptions
                     break;
                 case "--data-dir":
                     o.DataDir = Next();
+                    break;
+                case "--gallery":
+                    o.GalleryAddress = Next();
                     break;
                 case "--edit":
                     o.StartInEditMode = true;

@@ -37,7 +37,8 @@ public sealed class WidgetCatalog
     public WidgetPackage? Find(string id) => _packages.TryGetValue(id, out var p) ? p : null;
 
     /// <summary>Recharge les deux sources. Un widget utilisateur ne peut pas remplacer un widget intégré.</summary>
-    public void Reload()
+    /// <param name="only">Seul ce widget a changé (installation) : les autres restent les mêmes et ne sont pas rechargés à l'écran.</param>
+    public void Reload(string? only = null)
     {
         var packages = new Dictionary<string, WidgetPackage>(StringComparer.Ordinal);
         var errors = new Dictionary<string, string>();
@@ -48,6 +49,14 @@ public sealed class WidgetCatalog
         }
 
         Scan(_userDir, isBuiltIn: false, packages, errors);
+
+        foreach (var known in _packages.Values.Where(p => only is not null && p.Id != only))
+        {
+            if (packages.TryGetValue(known.Id, out var same) && same.RootPath == known.RootPath)
+            {
+                packages[known.Id] = known;
+            }
+        }
 
         _packages = packages;
         LoadErrors = errors;

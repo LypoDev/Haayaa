@@ -21,9 +21,10 @@ namespace Haayaa.Host.UI;
 /// <summary>Widget installé, tel qu'affiché dans Réglages › Widgets.</summary>
 public sealed class InstalledWidgetItem
 {
-    public InstalledWidgetItem(CatalogItem item, PermissionService permissions)
+    public InstalledWidgetItem(CatalogItem item, PermissionService permissions, GalleryWidget? update)
     {
         Item = item;
+        Update = update;
         var decisions = permissions.Describe(item.Package.Manifest);
         if (decisions.Count == 0)
         {
@@ -52,6 +53,13 @@ public sealed class InstalledWidgetItem
     }
 
     public CatalogItem Item { get; }
+
+    /// <summary>Version plus récente dans la galerie (null : aucune).</summary>
+    public GalleryWidget? Update { get; }
+
+    public string? UpdateText => Update is null ? null : $"Mettre à jour (v{Update.Manifest.Version})";
+
+    public Visibility UpdateVisibility => Update is null ? Visibility.Collapsed : Visibility.Visible;
 
     public WidgetPackage Package => Item.Package;
 
@@ -169,8 +177,10 @@ public partial class SettingsWindow : Window
         _app.Theme.Changed += OnThemeChanged;
         _app.Updates.Changed += RefreshUpdates;
         _app.Calendars.Changed += LoadCalendars;
+        _app.Gallery.Changed += LoadWidgets;
         Closed += (_, _) =>
         {
+            _app.Gallery.Changed -= LoadWidgets;
             _settings.Changed -= OnSettingsChanged;
             _app.Calendars.Changed -= LoadCalendars;
             _app.Updates.Changed -= RefreshUpdates;
@@ -210,6 +220,10 @@ public partial class SettingsWindow : Window
         CalendarsPage.Visibility = tag == "Calendars" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = tag == "About" ? Visibility.Visible : Visibility.Collapsed;
         ContentScroll.ScrollToTop();
+        if (tag == "Widgets" && _app.Catalog.Packages.Any(p => p.IsFromGallery))
+        {
+            _ = _app.Gallery.LoadAsync(); // pour signaler leurs mises à jour
+        }
     }
 
     // ------------------------------------------------------------------ Chargement
@@ -315,10 +329,18 @@ public partial class SettingsWindow : Window
     {
         var items = _app.Catalog.Packages
             .Where(p => !p.Id.StartsWith("haayaa.diagnostics.", StringComparison.Ordinal))
-            .Select(p => new InstalledWidgetItem(new CatalogItem(p, _app.Widgets.CountInstances(p.Id)), _app.Permissions))
+            .Select(p => new InstalledWidgetItem(new CatalogItem(p, _app.Widgets.CountInstances(p.Id)), _app.Permissions, _app.Gallery.UpdateFor(p)))
             .OrderBy(i => i.Package.IsBuiltIn ? 0 : 1).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         WidgetList.ItemsSource = items;
+        WidgetList.Visibility = AvailableTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+
+        var available = _app.Gallery.Available.Select(w => new GalleryItem(w, _app.Gallery.InstallingId)).ToList();
+        AvailablePanel.Visibility = AvailableTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        GalleryList.ItemsSource = available;
+        GalleryMessage.Text = _app.Gallery.Message;
+        GalleryMessage.Visibility = available.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        GalleryRetry.Visibility = available.Count == 0 && _app.Gallery.Error is not null ? Visibility.Visible : Visibility.Collapsed;
 
         var offscreen = _app.Widgets.GetOffscreenPlacements();
         OffscreenBanner.Visibility = offscreen.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -509,6 +531,43 @@ public partial class SettingsWindow : Window
         if (_app.Actions.InstallInteractive(this) is { } installed)
         {
             _app.Widgets.AddWidget(installed.Id);
+        }
+    }
+
+    /// <summary>Affiche l'onglet « Disponibles » de la page Widgets.</summary>
+    public void ShowAvailableWidgets() => AvailableTab.IsChecked = true;
+
+    private void OnWidgetTabChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
+        if (AvailableTab.IsChecked == true)
+        {
+            _ = _app.Gallery.LoadAsync();
+        }
+
+        LoadWidgets();
+    }
+
+    private void OnRetryGallery(object sender, RoutedEventArgs e) => _ = _app.Gallery.LoadAsync(again: true);
+
+    private async void OnDownloadWidget(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is GalleryItem item && await _app.Gallery.InstallAsync(item.Widget, this) is { } installed &&
+            _app.Widgets.CountInstances(installed.Id) == 0)
+        {
+            _app.Widgets.AddWidget(installed.Id);
+        }
+    }
+
+    private async void OnUpdateWidget(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is InstalledWidgetItem { Update: { } update })
+        {
+            await _app.Gallery.InstallAsync(update, this);
         }
     }
 

@@ -14,6 +14,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -21,31 +22,38 @@
             <Grid>
                 <StackPanel>
                     <TextBlock Text="Ajouter un widget" Style="{StaticResource TitleText}" FontSize="20" />
-                    <TextBlock Text="Cliquez sur « Ajouter » ou glissez une carte sur le bureau." Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                    <TextBlock x:Name="HintText" Text="Cliquez sur « Ajouter » ou glissez une carte sur le bureau." Style="{StaticResource MutedText}" Margin="0,2,0,0" />
                 </StackPanel>
                 <Button Style="{StaticResource IconButton}" Content="&#xE711;" HorizontalAlignment="Right" VerticalAlignment="Top"
                         Click="OnClose" ToolTip="Fermer" />
             </Grid>
 
-            <Grid Grid.Row="1" Margin="0,14,0,0">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,0">
+                <RadioButton x:Name="InstalledTab" Style="{StaticResource SegmentRadio}" GroupName="AddTabs" Content="Installés" IsChecked="True"
+                             Checked="OnTabChanged" />
+                <RadioButton x:Name="AvailableTab" Style="{StaticResource SegmentRadio}" GroupName="AddTabs" Content="Disponibles"
+                             Checked="OnTabChanged" ToolTip="D'autres widgets à télécharger depuis la galerie de Haayaa" />
+            </StackPanel>
+
+            <Grid Grid.Row="2" Margin="0,10,0,0">
                 <TextBox x:Name="SearchBox" Padding="34,8,10,8" TextChanged="OnSearchChanged" AutomationProperties.Name="Rechercher un widget" />
-                <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="13" Margin="12,0,0,0" VerticalAlignment="Center"
+                <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="13" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                            IsHitTestVisible="False" Foreground="{DynamicResource TextMutedBrush}" />
                 <TextBlock x:Name="SearchPlaceholder" Text="Rechercher" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                            Foreground="{DynamicResource TextMutedBrush}" />
             </Grid>
 
-            <TextBlock x:Name="CountText" Grid.Row="2" Style="{StaticResource MutedText}" Margin="2,12,0,6" />
+            <TextBlock x:Name="CountText" Grid.Row="3" Style="{StaticResource MutedText}" Margin="2,12,0,6" />
 
-            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-8,0" Padding="0,0,8,0">
+            <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-8,0" Padding="0,0,8,0">
                 <StackPanel>
                     <ItemsControl x:Name="ItemsList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="Card" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14" Cursor="SizeAll"
+                                <Border x:Name="Card" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14" Cursor="{Binding CardCursor}"
                                         Tag="{Binding}" PreviewMouseLeftButtonDown="OnCardMouseDown" MouseMove="OnCardMouseMove"
                                         PreviewMouseLeftButtonUp="OnCardMouseUp" LostMouseCapture="OnCardLostCapture"
-                                        ToolTip="Glissez sur le bureau pour placer ce widget">
+                                        ToolTip="{Binding CardHint}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -64,9 +72,13 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,0,0">
                                             <Grid>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,0,90,0" />
-                                                <Button Content="Ajouter" Style="{StaticResource PrimaryButton}" Padding="12,4" HorizontalAlignment="Right"
-                                                        VerticalAlignment="Top" Tag="{Binding}" Click="OnAddClick" Cursor="Hand" />
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                                                <Button Grid.Column="1" Content="{Binding ActionText}" IsEnabled="{Binding CanAct}" Style="{StaticResource PrimaryButton}"
+                                                        Padding="12,4" VerticalAlignment="Top" Tag="{Binding}" Click="OnActionClick" Cursor="Hand" />
                                             </Grid>
                                             <TextBlock Text="{Binding Meta}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,1,0,0" />
                                             <TextBlock Text="{Binding Description}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
@@ -100,12 +112,13 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock x:Name="EmptyText" Text="Aucun widget ne correspond à la recherche." Style="{StaticResource MutedText}"
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource MutedText}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" Margin="0,30,0,0" Visibility="Collapsed" />
+                    <Button x:Name="RetryButton" Content="Réessayer" HorizontalAlignment="Center" Margin="0,14,0,0" Click="OnRetry" Visibility="Collapsed" />
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid Grid.Row="5" Margin="0,12,0,0">
                 <Button HorizontalAlignment="Left" Click="OnInstall" ToolTip="Installer un widget depuis un dossier ou une archive .zip">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="12" VerticalAlignment="Center" />

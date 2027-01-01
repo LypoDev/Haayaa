@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using Haayaa.Core;
 using Haayaa.Core.Bridge;
 using Haayaa.Core.Diagnostics;
+using Haayaa.Core.Hue;
 using Haayaa.Core.Input;
 using Haayaa.Core.Layout;
 using Haayaa.Core.Permissions;
@@ -87,6 +88,9 @@ public sealed class AppHost : IDisposable
     /// <summary>Agendas iCalendar (fichiers importés, abonnements) lus par le widget Calendrier.</summary>
     public CalendarService Calendars { get; private set; } = null!;
 
+    /// <summary>Pont Philips Hue et application Hue Sync, pour le widget Philips Hue.</summary>
+    public HueController Hue { get; private set; } = null!;
+
     public WallpaperService Wallpaper { get; private set; } = null!;
 
     public ThemeService Theme { get; private set; } = null!;
@@ -98,6 +102,9 @@ public sealed class AppHost : IDisposable
     public HotKeyService HotKeys { get; private set; } = null!;
 
     public WidgetActions Actions { get; private set; } = null!;
+
+    /// <summary>Widgets à télécharger.</summary>
+    public GalleryService Gallery { get; private set; } = null!;
 
     public EditModeController? EditMode { get; private set; }
 
@@ -132,6 +139,11 @@ public sealed class AppHost : IDisposable
         Storage = Track(new WidgetStorageService(Paths.StorageDir));
         Permissions = new PermissionService(Settings);
         Catalog = new WidgetCatalog(Paths.BuiltInWidgetsDir, Paths.UserWidgetsDir);
+        if (_options.WidgetTests)
+        {
+            Catalog.AddBuiltInDirectory(Path.Combine(Paths.InstallDir, "gallery")); // présents dans une version de développement seulement
+        }
+
         Catalog.Reload();
         Installer = new WidgetInstaller(Catalog, Paths.UserWidgetsDir, Paths.CacheDir);
         Log.MinimumLevel = Settings.Current.General.DeveloperMode ? LogLevel.Debug : LogLevel.Info;
@@ -158,6 +170,7 @@ public sealed class AppHost : IDisposable
         Notifications = Track(new NotificationService(Tray));
         Updates = Track(new UpdateService(Settings, Tray));
         Calendars = Track(new CalendarService(Settings, Paths));
+        Hue = Track(CreateHue());
 
         // ---- Bureau, thème
         Desktop = Track(new DesktopHostManager(MessageWindow, ToDesktopLayer(Settings.Current.General.Layer)));
@@ -182,10 +195,13 @@ public sealed class AppHost : IDisposable
             DevToolsEnabled = () => Settings.Current.General.DeveloperMode,
             MemorySaver = () => Settings.Current.General.WidgetMemorySaver,
         };
-        Api = Track(new BridgeApi(Router, hub, SystemMonitor, Media, Calendars, Storage, Theme, Notifications, Permissions, Widgets.BuildState));
+        Api = Track(new BridgeApi(Router, hub, SystemMonitor, Media, Calendars, Hue, Storage, Theme, Notifications, Permissions, Widgets.BuildState));
         Api.Register();
         Api.OpenCalendarSettings = () => ShowSettings("Calendars");
+        Api.OpenHueSync = _options.WidgetTests ? null : HueSyncApp.Open;
         Actions = new WidgetActions(Catalog, Installer, Permissions, Widgets);
+        Actions.Uninstalled += OnWidgetUninstalled;
+        Gallery = Track(new GalleryService(new WidgetGallery(GalleryAddress()), Catalog, Actions, Settings, Path.Combine(Paths.CacheDir, "gallery")));
         HotKeys = Track(new HotKeyService(MessageWindow));
 
         if (_options.RenderUiDir is { } renderDir)
@@ -283,6 +299,7 @@ public sealed class AppHost : IDisposable
         }
 
         Updates.Start();
+        Gallery.Start();
         ScheduleDiagnostics();
         ScheduleWelcome();
         return null;
@@ -296,6 +313,35 @@ public sealed class AppHost : IDisposable
     {
         _disposables.Add(disposable);
         return disposable;
+    }
+
+    /// <summary>Le rendu des fenêtres et les tests ont leur propre galerie : rien n'est demandé à Internet.</summary>
+    private string GalleryAddress() => _options.GalleryAddress
+                                       ?? (_options.RenderUiDir is not null ? UiSnapshots.GalleryDir(this)
+                                           : _options.WidgetTests ? GalleryUpdateTest.GalleryDir(this)
+                                           : AppInfo.GalleryUrl);
+
+    /// <summary>Le dernier widget qui pilotait les lumières est désinstallé : la clé du pont Hue n'a plus lieu d'être.</summary>
+    private void OnWidgetUninstalled(WidgetPackage package)
+    {
+        if (package.Manifest.Requests(WidgetPermissions.Hue) && !Catalog.Packages.Any(p => p.Manifest.Requests(WidgetPermissions.Hue)))
+        {
+            Hue.Bridge.Unlink();
+        }
+    }
+
+    private HueController CreateHue()
+    {
+        var account = new HueAccountStore(Settings);
+        if (_options.WidgetTests)
+        {
+            account.Save(null); // pont d'un passage précédent
+            return Track(new HueTestHome(account.Load, account.Save)).CreateController(); // jamais de vraies lumières
+        }
+
+        return new HueController(
+            new HueSyncLink(HueSyncApp.GetPresence),
+            new HueBridgeLink(new HueBridgeLinkOptions { Load = account.Load, Save = account.Save, Find = HueBridgeFinder.FindAsync }));
     }
 
     private static AppSettings Clone(AppSettings s) =>
@@ -460,7 +506,7 @@ public sealed class AppHost : IDisposable
         EditMode.Enter();
         if (_addPanel is null)
         {
-            _addPanel = new AddWidgetPanel();
+            _addPanel = new AddWidgetPanel(Gallery);
             if (_toolbar is not null)
             {
                 _addPanel.Owner = _toolbar;
@@ -474,6 +520,15 @@ public sealed class AppHost : IDisposable
                     EditMode.AddWidget(item.Id);
                     UpdateToolbar();
                 }
+            };
+            _addPanel.DownloadRequested += async widget =>
+            {
+                if (await Gallery.InstallAsync(widget, _addPanel) is { } installed && Widgets.CountInstances(installed.Id) == 0)
+                {
+                    EditMode.AddWidget(installed.Id);
+                }
+
+                UpdateToolbar();
             };
             _addPanel.DragOut += item =>
             {

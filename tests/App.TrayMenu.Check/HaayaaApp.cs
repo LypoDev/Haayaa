@@ -12,18 +12,36 @@ internal sealed class HaayaaApp : IDisposable
     private readonly Process _process;
 
     /// <summary>Lance Haayaa, avec le dock si ses réglages sont donnés.</summary>
-    public HaayaaApp(string exe, object? dock = null)
+    public HaayaaApp(string exe, object? dock = null, string[]? arguments = null)
     {
-        var data = Path.Combine(Path.GetTempPath(), "haayaa-essai-menu");
-        Directory.CreateDirectory(Path.Combine(data, "roaming"));
-        File.WriteAllText(Path.Combine(data, "roaming", "settings.json"),
+        Directory.CreateDirectory(Path.Combine(Data, "roaming"));
+        File.WriteAllText(Path.Combine(Data, "roaming", "settings.json"),
             JsonSerializer.Serialize(new { version = 3, firstRunCompleted = true, dock = dock ?? new { enabled = false } }));
         var engines = CountEngines();
-        _process = Process.Start(new ProcessStartInfo(Path.GetFullPath(exe), ["--data-dir", data]))!;
+        _process = Process.Start(new ProcessStartInfo(Path.GetFullPath(exe), ["--data-dir", Data, .. arguments ?? []]))!;
         WaitUntilReady(engines, withDock: dock is not null);
     }
 
     public int Id => _process.Id;
+
+    /// <summary>Dossier de données de l'essai.</summary>
+    public string Data { get; } = Path.Combine(Path.GetTempPath(), "haayaa-essai-menu");
+
+    /// <summary>Lignes du journal, que Haayaa est en train d'écrire.</summary>
+    public IEnumerable<string> Log
+    {
+        get
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(Data, "local", "logs"), "*.log"))
+            {
+                using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+                while (reader.ReadLine() is { } line)
+                {
+                    yield return line;
+                }
+            }
+        }
+    }
 
     /// <summary>Menu ou panneau ouvert, seule fenêtre volante sans titre de cette taille (zéro sinon).</summary>
     public IntPtr Menu => Native.VisibleWindows().FirstOrDefault(h => Native.PidOf(h) == Id && Native.IsPopup(h) &&
@@ -34,6 +52,9 @@ internal sealed class HaayaaApp : IDisposable
 
     /// <summary>Fenêtre des réglages (zéro si elle est fermée).</summary>
     public IntPtr SettingsWindow => Native.VisibleWindows().FirstOrDefault(h => Native.PidOf(h) == Id && Native.TitleOf(h).StartsWith("Réglages", StringComparison.Ordinal));
+
+    /// <summary>Autre fenêtre de Haayaa, par son titre (zéro si elle est fermée).</summary>
+    public IntPtr Window(string title) => Native.VisibleWindows().FirstOrDefault(h => Native.PidOf(h) == Id && Native.TitleOf(h) == title);
 
     /// <summary>Demande le menu sans passer par la barre des tâches, comme le ferait l'Explorateur.</summary>
     public void RequestMenu() =>

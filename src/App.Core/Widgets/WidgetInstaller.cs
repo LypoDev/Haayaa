@@ -101,7 +101,8 @@ public sealed class WidgetInstaller
     }
 
     /// <summary>Installe le widget préparé (remplace une version précédente) et recharge le catalogue.</summary>
-    public WidgetPackage Commit(StagedWidget staged)
+    /// <param name="fromGallery">Vient de la galerie : Haayaa pourra le mettre à jour.</param>
+    public WidgetPackage Commit(StagedWidget staged, bool fromGallery = false)
     {
         var target = Path.Combine(_userDir, SafeFolderName(staged.Package.Id));
         var backup = target + ".old-" + DateTime.Now.ToString("yyyyMMddHHmmss");
@@ -114,6 +115,11 @@ public sealed class WidgetInstaller
         try
         {
             CopyDirectory(staged.Package.RootPath, target);
+            File.Delete(Path.Combine(target, WidgetPackage.GalleryMarker)); // jamais celui d'une archive
+            if (fromGallery)
+            {
+                File.WriteAllText(Path.Combine(target, WidgetPackage.GalleryMarker), staged.Package.Manifest.Version);
+            }
         }
         catch
         {
@@ -129,7 +135,7 @@ public sealed class WidgetInstaller
         TryDelete(backup);
         staged.Dispose();
         Log.Info($"[installation] {staged.Package} installé dans {target}");
-        _catalog.Reload();
+        _catalog.Reload(only: staged.Package.Id);
         return _catalog.Find(staged.Package.Id) ?? WidgetPackage.Load(target, isBuiltIn: false);
     }
 
@@ -151,7 +157,7 @@ public sealed class WidgetInstaller
 
         Directory.Delete(root, recursive: true);
         Log.Info($"[installation] {package} désinstallé");
-        _catalog.Reload();
+        _catalog.Reload(only: package.Id);
     }
 
     private static string? FindPackageRoot(string staging)

@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "widgets": [
+    {
+      "manifest": {
+        "id": "haayaa.hue",
+        "name": "Philips Hue",
+        "version": "1.0.0",
+        "author": "Haayaa",
+        "description": "Vos lumières Philips Hue : allumage, luminosité, scènes, et synchronisation avec la musique, les jeux ou les vidéos (Hue Sync).",
+        "category": "Lumières",
+        "defaultSize": {
+          "width": 368,
+          "height": 288
+        },
+        "minSize": {
+          "width": 240,
+          "height": 176
+        },
+        "maxSize": {
+          "width": 720,
+          "height": 560
+        },
+        "resizable": true,
+        "permissions": [
+          "hue",
+          "storage"
+        ],
+        "minAppVersion": "0.1.4"
+      },
+      "package": "haayaa.hue-1.0.0.zip",
+      "size": 8819,
+      "sha256": "6fae4115738cfe2601e3b54fc1bc48b91b9129ece7535fd974c090e6754ca353"
+    }
+  ]
+}

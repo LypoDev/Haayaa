@@ -140,18 +140,21 @@ public class HueHomeTests
 
 public class HueBridgeTrustTests
 {
+    /// <summary>Même fin pour tous : un certificat ne peut pas durer plus longtemps que celui de son autorité.</summary>
+    private static readonly DateTimeOffset s_end = DateTimeOffset.UtcNow.AddDays(1);
+
     private static X509Certificate2 Create(string name, X509Certificate2? issuer = null)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest("CN=" + name, key, HashAlgorithmName.SHA256);
-        var (from, to) = (DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var start = s_end.AddDays(-2);
         if (issuer is not null)
         {
-            return request.Create(issuer, from, to, new byte[] { 1, 2, 3 });
+            return request.Create(issuer, start, s_end, new byte[] { 1, 2, 3 });
         }
 
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-        return request.CreateSelfSigned(from, to);
+        return request.CreateSelfSigned(start, s_end);
     }
 
     [Fact]

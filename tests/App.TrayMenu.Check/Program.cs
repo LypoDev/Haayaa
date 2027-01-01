@@ -74,7 +74,11 @@ internal static class Program
             return 2;
         }
 
-        CheckOpenings();
+        if (subject != "galerie")
+        {
+            CheckOpenings(); // trop peu d'ouvertures pour juger de leur durée dans les essais de la galerie
+        }
+
         Console.WriteLine();
         Console.WriteLine($"{_count - Failures.Count} essais réussis sur {_count}");
         Failures.ForEach(Console.WriteLine);

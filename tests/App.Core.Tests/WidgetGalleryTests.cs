@@ -222,11 +222,13 @@ public sealed class WidgetGalleryTests : IDisposable
     public async Task RepositoryGallery_IsPreparedByTheScript_AndInstalls()
     {
         var script = Path.Combine(TestData.RepoRoot, "build", "gallery.ps1");
-        using var process = Process.Start(new ProcessStartInfo("powershell.exe")
+        var start = new ProcessStartInfo("powershell.exe")
         {
             ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-OutputDir", _gallery },
             RedirectStandardError = true,
-        })!;
+        };
+        start.Environment.Remove("PSModulePath"); // tests lancés depuis PowerShell 7 : ses modules ne vont pas à Windows PowerShell
+        using var process = Process.Start(start)!;
         var errors = await process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, errors);

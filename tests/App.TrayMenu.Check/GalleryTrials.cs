@@ -20,7 +20,7 @@ internal sealed class GalleryTrials
     }
 
     /// <summary>Demande d'autorisations ouverte (zéro sinon).</summary>
-    private IntPtr Permissions => _app.Window("Autorisations du widget");
+    private IntPtr Permissions => _app.Window("Installer « Philips Hue »");
 
     private bool Installed => File.Exists(Path.Combine(_app.Data, "roaming", "widgets", WidgetId, "manifest.json"));
 
@@ -79,8 +79,13 @@ internal sealed class GalleryTrials
             : "le widget ne fonctionne pas sur le bureau";
     }
 
-    private string? ChooseInMenu(string entry) =>
-        Program.OpenThenDismiss(_app, _timeline, _app.RequestMenu, () => Program.Choose(_app, entry), 500);
+    private string? ChooseInMenu(string entry)
+    {
+        // Demande laissée par un essai raté : elle bloquerait les autres fenêtres de Haayaa.
+        Native.PostMessage(Permissions, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        Program.WaitUntil(() => Permissions == IntPtr.Zero, 3000);
+        return Program.OpenThenDismiss(_app, _timeline, _app.RequestMenu, () => Program.Choose(_app, entry), 500);
+    }
 
     /// <summary>Onglet « Disponibles », puis « Installer » : la demande d'autorisations doit s'afficher, et passer devant.</summary>
     private void OpenPermissions(IntPtr window)
